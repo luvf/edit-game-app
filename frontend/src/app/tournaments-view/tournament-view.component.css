@@ -1,0 +1,62 @@
+.tournaments-page {
+  width: 100%;
+  max-width: var(--page-max-width);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.tournaments-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tournaments-count {
+  color: var(--p-text-muted-color);
+  font-size: var(--text-md);
+}
+
+.color-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+  box-shadow: 0 0 0 1px var(--p-content-border-color);
+}
+
+.date-col {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions-col {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-col button {
+  vertical-align: middle;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+/* The year separator: the year, at the head of its tournaments. */
+.year-row td {
+  padding-top: 14px;
+  background: var(--surface-page);
+  color: var(--p-primary-color);
+  font-weight: 600;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}

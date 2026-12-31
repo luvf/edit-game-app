@@ -1,0 +1,78 @@
+<form class="create-panel" (ngSubmit)="onCreateTournament()">
+  <label class="field">
+    <span class="field-label">{{ "tournamentForm.name" | transloco }} *</span>
+    <input pInputText name="name" [(ngModel)]="form.name" />
+  </label>
+  <label class="field">
+    <span class="field-label"
+      >{{ "tournamentForm.shortName" | transloco }} *</span
+    >
+    <input pInputText name="short_name" [(ngModel)]="form.short_name" />
+  </label>
+  <div class="two">
+    <label class="field">
+      <span class="field-label">{{ "tournaments.date" | transloco }} *</span>
+      <input pInputText type="date" name="date" [(ngModel)]="form.date" />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ "tournaments.place" | transloco }} *</span>
+      <input pInputText name="place" [(ngModel)]="form.place" />
+    </label>
+  </div>
+  <label class="field">
+    <span class="field-label">JTR</span>
+    <input pInputText name="JTR" [(ngModel)]="form.JTR" />
+  </label>
+  <label class="field">
+    <span class="field-label">{{
+      "tournamentForm.tugenyLink" | transloco
+    }}</span>
+    <input pInputText name="tugeny_link" [(ngModel)]="form.tugeny_link" />
+  </label>
+  <div class="field">
+    <span class="field-label">{{ "tournamentForm.color" | transloco }}</span>
+    <div class="color-row">
+      <p-colorpicker
+        name="color"
+        format="hex"
+        [ngModel]="form.color"
+        (ngModelChange)="form.color = $event"
+      />
+      <input
+        pInputText
+        name="color_hex"
+        class="color-hex"
+        [(ngModel)]="form.color"
+        maxlength="7"
+      />
+    </div>
+  </div>
+  <label class="field">
+    <span class="field-label">{{
+      "tournamentForm.tournamentDir" | transloco
+    }}</span>
+    <input
+      pInputText
+      name="tournament_dir"
+      [(ngModel)]="form.tournament_dir"
+      [placeholder]="suggestion"
+    />
+    <small class="hint">{{
+      "tournamentForm.emptyMeans" | transloco: { suggestion }
+    }}</small>
+  </label>
+  @if (error(); as error) {
+    <p class="error">{{ error }}</p>
+  }
+  <button
+    pButton
+    type="submit"
+    [label]="'tournamentForm.create' | transloco"
+    [disabled]="
+      !form.name.trim() ||
+      !form.short_name.trim() ||
+      !form.place.trim() ||
+      !form.date
+    "
+  ></button>
+</form>

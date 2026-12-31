@@ -1,0 +1,5 @@
+# The smoke test of the one container on a machine without a graphics card.
+
+services:
+  app:
+    deploy: !reset null

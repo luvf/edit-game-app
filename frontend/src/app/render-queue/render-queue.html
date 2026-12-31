@@ -1,0 +1,342 @@
+<section class="render-queue">
+  @if (error()) {
+    <div class="render-queue__error">{{ error() }}</div>
+  }
+
+  <p-table
+    #dt
+    [value]="rows()"
+    [(selection)]="selectedRows"
+    dataKey="pk"
+    [loading]="loading()"
+    sortField="queueOrder"
+    [sortOrder]="1"
+    [scrollable]="true"
+    scrollHeight="flex"
+    [globalFilterFields]="['gameLabel', 'cutLabel', 'metadata', 'statusLabel']"
+    size="small"
+    stripedRows
+    styleClass="render-queue-table"
+  >
+    <ng-template #caption>
+      <div class="render-queue__toolbar">
+        <input
+          pInputText
+          type="text"
+          [placeholder]="'queue.search' | transloco"
+          (input)="dt.filterGlobal($any($event.target).value, 'contains')"
+        />
+        <span class="render-queue__summary">{{ summary() }}</span>
+        @if (queueEnd(); as end) {
+          <span
+            class="render-queue__summary render-queue__predicted"
+            [pTooltip]="'queue.emptyAtTitle' | transloco"
+            tooltipPosition="bottom"
+            >{{
+              "queue.emptyAt" | transloco: { at: end | appDate: "dayMonthTime" }
+            }}</span
+          >
+        }
+        <span class="render-queue__spacer"></span>
+        @if (selectedRows.length) {
+          <span class="render-queue__summary">{{
+            "queue.selected" | transloco: { count: selectedRows.length }
+          }}</span>
+        }
+        <p-button
+          [label]="'queue.run' | transloco"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!selectedRows.length"
+          (onClick)="onBulk('run')"
+        />
+        <p-button
+          [label]="'validation.reset' | transloco"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="!selectedRows.length"
+          [pTooltip]="'queue.resetTitle' | transloco"
+          (onClick)="onBulk('reset')"
+        />
+        <p-button
+          [label]="'common.delete' | transloco"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="!selectedRows.length"
+          (onClick)="onBulk('delete')"
+        />
+        <p-button
+          [label]="'filters.clear' | transloco"
+          [text]="true"
+          (onClick)="dt.clear()"
+        />
+        <p-button
+          [label]="'common.refresh' | transloco"
+          (onClick)="refresh()"
+        />
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th style="width: 3rem"><p-tableHeaderCheckbox /></th>
+        <th pSortableColumn="gameLabel">
+          {{ "filters.game" | transloco }} <p-sortIcon field="gameLabel" />
+        </th>
+        <th pSortableColumn="cutLabel">Cut <p-sortIcon field="cutLabel" /></th>
+        <th pSortableColumn="metadata">
+          {{ "queue.detail" | transloco }} <p-sortIcon field="metadata" />
+        </th>
+        <th pSortableColumn="queueOrder">
+          {{ "queue.status.label" | transloco }}
+          <p-sortIcon field="queueOrder" />
+        </th>
+        <th
+          pSortableColumn="priority"
+          class="num"
+          [title]="'queue.priorityTitle' | transloco"
+        >
+          {{ "queue.priority" | transloco }} <p-sortIcon field="priority" />
+        </th>
+        <th>{{ "queue.error" | transloco }}</th>
+        <th pSortableColumn="startedTime">
+          {{ "queue.start" | transloco }} <p-sortIcon field="startedTime" />
+        </th>
+        <th pSortableColumn="finishedTime">
+          {{ "queue.end" | transloco }} <p-sortIcon field="finishedTime" />
+        </th>
+        <th class="num">{{ "gameFiles.duration" | transloco }}</th>
+        <th></th>
+      </tr>
+      <!-- The filter of each column, in the header. -->
+      <tr>
+        <th></th>
+        <th>
+          <p-columnFilter
+            type="text"
+            field="gameLabel"
+            matchMode="contains"
+            [showMenu]="false"
+            [placeholder]="'queue.filter' | transloco"
+          />
+        </th>
+        <th>
+          <p-columnFilter
+            type="text"
+            field="cutLabel"
+            matchMode="contains"
+            [showMenu]="false"
+            [placeholder]="'queue.filter' | transloco"
+          />
+        </th>
+        <th>
+          <p-columnFilter
+            type="text"
+            field="metadata"
+            matchMode="contains"
+            [showMenu]="false"
+            [placeholder]="'queue.filter' | transloco"
+          />
+        </th>
+        <th>
+          <p-columnFilter field="status" matchMode="equals" [showMenu]="false">
+            <ng-template #filter let-value let-filter="filterCallback">
+              <p-select
+                [ngModel]="value"
+                [options]="statusOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [placeholder]="'filters.all' | transloco"
+                [showClear]="true"
+                appendTo="body"
+                (onChange)="filter($event.value)"
+                styleClass="render-queue__status-filter"
+              />
+            </ng-template>
+          </p-columnFilter>
+        </th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-item>
+      <tr
+        [pSelectableRow]="item"
+        [attr.id]="item.status === 'RUNNING' ? 'running-job' : null"
+      >
+        <td><p-tableCheckbox [value]="item" /></td>
+        <td>{{ item.gameLabel }}</td>
+        <td>{{ item.cutLabel }}</td>
+        <!-- The command and the error: wide on hover, and a click opens
+             them in a bubble where they can be selected and copied. -->
+        <td
+          [class.render-queue__has-detail]="!!item.command"
+          [pTooltip]="item.command || undefined"
+          tooltipPosition="top"
+          tooltipStyleClass="render-queue__detail-tip"
+          (click)="
+            item.command &&
+              openDetail($event, 'queue.commandTitle', item.command, detail)
+          "
+        >
+          {{ item.metadata }}
+        </td>
+        <td>
+          <p-tag
+            [value]="item.statusLabel"
+            [severity]="severity[item.status] || 'secondary'"
+          />
+        </td>
+        <td class="num">
+          @if (priorityEditable(item.status)) {
+            <p-select
+              [ngModel]="item.priority"
+              [options]="priorities"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              appendTo="body"
+              [ariaLabel]="'queue.priority' | transloco"
+              styleClass="render-queue__priority"
+              (onChange)="onPriority(item, $event.value)"
+            />
+          } @else {
+            {{ item.priority }}
+          }
+        </td>
+        <td
+          [class.render-queue__has-detail]="!!item.error"
+          [pTooltip]="item.error || undefined"
+          tooltipPosition="top"
+          tooltipStyleClass="render-queue__detail-tip"
+          (click)="
+            item.error && openDetail($event, 'queue.error', item.error, detail)
+          "
+        >
+          <div class="render-queue__cell-truncate">
+            {{ item.error || "-" }}
+          </div>
+        </td>
+        @let predicted = prediction(item);
+        <td class="render-queue__datetime">
+          @if (item.started_at) {
+            <span>{{ item.started_at | appDate: "shortDate" }}</span>
+            <span>{{ item.started_at | appDate: "timeSeconds" }}</span>
+          } @else if (predicted) {
+            <div
+              class="render-queue__predicted"
+              [pTooltip]="predictionText(predicted) | msg"
+              tooltipPosition="top"
+            >
+              <span>≈ {{ predicted.start | appDate: "shortDate" }}</span>
+              <span>{{ predicted.start | appDate: "time" }}</span>
+            </div>
+          } @else {
+            -
+          }
+        </td>
+        <td class="render-queue__datetime">
+          @if (item.finished_at) {
+            <span>{{ item.finished_at | appDate: "shortDate" }}</span>
+            <span>{{ item.finished_at | appDate: "timeSeconds" }}</span>
+          } @else if (predicted) {
+            <div
+              class="render-queue__predicted"
+              [class.render-queue__overdue]="predicted.overdue"
+              [pTooltip]="predictionText(predicted) | msg"
+              tooltipPosition="top"
+            >
+              <span>≈ {{ predicted.end | appDate: "shortDate" }}</span>
+              <span>{{ predicted.end | appDate: "time" }}</span>
+            </div>
+          } @else {
+            -
+          }
+        </td>
+        <td class="num">
+          @if (item.status === "RUNNING") {
+            <span class="render-queue__running">{{ durationText(item) }}</span>
+          } @else if (!item.started_at && predicted) {
+            <span
+              class="render-queue__predicted"
+              [pTooltip]="predictionText(predicted) | msg"
+              tooltipPosition="top"
+              >≈ {{ formatDuration(predicted.seconds) }}</span
+            >
+          } @else {
+            {{ durationText(item) }}
+          }
+          @if (item.status === "RUNNING" && predicted) {
+            <span
+              class="render-queue__predicted render-queue__predicted-total"
+              [class.render-queue__overdue]="predicted.overdue"
+              [pTooltip]="predictionText(predicted) | msg"
+              tooltipPosition="top"
+              >/ ≈ {{ formatDuration(predicted.seconds) }}</span
+            >
+          }
+        </td>
+        <td class="render-queue__actions">
+          <div class="render-queue__row-actions">
+            <span class="render-queue__slot">
+              @for (action of rowActions(item.status); track action.kind) {
+                <p-button
+                  [label]="action.label | transloco"
+                  size="small"
+                  [outlined]="true"
+                  [pTooltip]="action.title | transloco"
+                  (onClick)="onRowAction(item, action.kind)"
+                />
+              }
+            </span>
+            <span class="render-queue__slot">
+              @if (item.status !== "RUNNING") {
+                <p-button
+                  size="small"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  [ariaLabel]="'queue.deleteJob' | transloco"
+                  [pTooltip]="'queue.deleteJob' | transloco"
+                  (onClick)="onDelete(item)"
+                >
+                  <i class="pi pi-trash"></i>
+                </p-button>
+              }
+            </span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="11" class="render-queue__empty">
+          {{ "queue.noMatch" | transloco }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <!-- The detail of a command or an error, to read and copy. -->
+  <p-popover #detail appendTo="body" styleClass="render-queue__detail">
+    @if (detailShown(); as shown) {
+      <div class="render-queue__detail-head">
+        <strong>{{ shown.titleKey | transloco }}</strong>
+        <p-button
+          size="small"
+          [text]="true"
+          [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+          [label]="(copied() ? 'queue.copied' : 'queue.copy') | transloco"
+          (onClick)="copyDetail()"
+        />
+      </div>
+      <pre class="render-queue__detail-text">{{ shown.text }}</pre>
+    }
+  </p-popover>
+</section>

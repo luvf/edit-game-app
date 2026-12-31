@@ -1,0 +1,78 @@
+# The whole application in one container: the API, the workers, the scheduler,
+# and Caddy (HTTPS, the front, the static files, the videos), from one image
+# (docker/all.sh, docker/Caddyfile).
+#
+#   docker compose up -d --build
+#
+# The database is not part of it: DATABASE_URL (in .env) says where it is, any
+# PostgreSQL. To have one next to it, add `--profile with-db` and point
+# DATABASE_URL at `db`:
+#   DATABASE_URL=postgres://editgame:<POSTGRES_PASSWORD>@db:5432/editgame
+#
+# With a web server of your own, set PROXY=0 in .env: Caddy stays out, and the
+# API is on port 8000 (BACKEND_BIND says on which address).
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu, compute, video, utility]
+
+services:
+  app:
+    <<: *gpu
+    image: ${IMAGE:-edit-game}
+    build:
+      context: .
+      target: app
+      args:
+        IMAGE_SOURCE: ${IMAGE_SOURCE:-}
+        IMAGE_VERSION: ${IMAGE_VERSION:-}
+    command: ["all"]
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      # The workers inside: "lane:slots", comma separated.
+      WORKERS: ${WORKERS:-gpu:1,encode:1,upload:1}
+    volumes:
+      - ${STORAGE_DIR:?set STORAGE_DIR in .env}:/data/storage
+      - medias:/data/medias
+      - staging:/data/staging
+      - autoedit-cache:/data/autoedit-cache
+      - secrets:/data/secrets
+      - caddy-data:/data/caddy
+    ports:
+      # Caddy: the front, the API under /api/, the videos.
+      - "80:80"
+      - "443:443"
+      # The API alone, for a web server of your own (PROXY=0).
+      - "${BACKEND_BIND:-127.0.0.1}:8000:8000"
+    # A job under way goes back in the queue when the container stops.
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  db:
+    profiles: [with-db]
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-editgame}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-editgame}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-editgame}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  medias:
+  staging:
+  autoedit-cache:
+  secrets:
+  caddy-data:

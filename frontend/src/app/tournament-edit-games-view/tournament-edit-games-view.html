@@ -1,0 +1,367 @@
+<div class="edit-games-container">
+  <div class="games-layout">
+    <!-- The group actions, on the side: they apply to the selection. -->
+    <aside class="proxy-global-actions">
+      <label class="field proxy-quality">
+        <span class="field-label">{{ "bulk.renderQuality" | transloco }}</span>
+        <p-select
+          [options]="renderPresets"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="proxyQuality()"
+          (ngModelChange)="proxyQuality.set($event)"
+        />
+      </label>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="!selectedGames().length"
+        (click)="onRenderSelected()"
+      >
+        {{ "bulk.renderSelection" | transloco }}
+      </button>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="!selectedGames().length"
+        (click)="onArchiveSelected()"
+      >
+        {{ "bulk.archiveSelection" | transloco }}
+      </button>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        [disabled]="!selectedGames().length"
+        (click)="onCreateMlCutSelected()"
+      >
+        {{ "bulk.proposeMlCut" | transloco }}
+      </button>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        severity="danger"
+        [disabled]="!selectedGames().length"
+        [title]="'bulk.cleanYoutubeHint' | transloco"
+        (click)="onCleanYoutubeSelected()"
+      >
+        {{ "bulk.cleanYoutube" | transloco }}
+      </button>
+      <span class="selection-summary">
+        {{
+          "bulk.selected"
+            | transloco
+              : { count: selectedGames().length, total: visibleGames().length }
+        }}
+      </span>
+      @if (bulkResult(); as result) {
+        <span class="archive-all-summary">{{ result }}</span>
+      }
+    </aside>
+
+    <div class="games-main">
+      <!-- Filters: they narrow the table, and the bulk actions to what is
+       visible. -->
+      <div
+        class="table-filters"
+        role="group"
+        [attr.aria-label]="'filters.label' | transloco"
+      >
+        <label class="field filter-text">
+          <span class="field-label">{{ "filters.search" | transloco }}</span>
+          <input
+            pInputText
+            [placeholder]="'filters.searchPlaceholder' | transloco"
+            [ngModel]="filterText()"
+            (ngModelChange)="filterText.set($event)"
+          />
+        </label>
+        <label class="field filter-select">
+          <span class="field-label">{{ "card.field" | transloco }}</span>
+          <p-select
+            [options]="fieldChoices()"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="'filters.all' | transloco"
+            [showClear]="true"
+            [ngModel]="filterField()"
+            (ngModelChange)="filterField.set($event)"
+          />
+        </label>
+        <label class="field filter-select">
+          <span class="field-label">{{ "card.day" | transloco }}</span>
+          <p-select
+            [options]="dayOptions()"
+            [placeholder]="'filters.all' | transloco"
+            [showClear]="true"
+            [ngModel]="filterDay()"
+            (ngModelChange)="filterDay.set($event)"
+          />
+        </label>
+        <label class="field filter-select">
+          <span class="field-label">{{ "filters.game" | transloco }}</span>
+          <p-select
+            [options]="gameChoices()"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="'filters.allF' | transloco"
+            [showClear]="true"
+            [ngModel]="filterGame()"
+            (ngModelChange)="filterGame.set($event)"
+          />
+        </label>
+        <label class="field filter-team">
+          <span class="field-label">{{ "filters.team" | transloco }}</span>
+          <p-select
+            [options]="teamOptions()"
+            [placeholder]="'filters.allF' | transloco"
+            [showClear]="true"
+            [filter]="true"
+            [ngModel]="filterTeam()"
+            (ngModelChange)="filterTeam.set($event)"
+          />
+        </label>
+        <label class="field filter-select">
+          <span class="field-label">{{ "filters.condition" | transloco }}</span>
+          <p-select
+            [options]="conditionOptions()"
+            [placeholder]="'filters.allF' | transloco"
+            [showClear]="true"
+            [ngModel]="filterCondition()"
+            (ngModelChange)="filterCondition.set($event)"
+          />
+        </label>
+        <button pButton type="button" [text]="true" (click)="clearFilters()">
+          {{ "filters.clear" | transloco }}
+        </button>
+      </div>
+
+      <p-table
+        [value]="rows()"
+        dataKey="pk"
+        size="small"
+        [rowHover]="true"
+        sortMode="multiple"
+        [multiSortMeta]="[
+          { field: 'day', order: 1 },
+          { field: 'field', order: 1 },
+          { field: 'gameNumber', order: 1 },
+        ]"
+      >
+        <ng-template #header>
+          <tr>
+            <th class="select-cell">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="isAllSelected()"
+                [indeterminate]="isPartiallySelected()"
+                (onChange)="toggleAllSelection($event.checked)"
+                [title]="'common.selectAll' | transloco"
+              />
+            </th>
+            <!-- The TTJGG number: field, day, game of the day. -->
+            <th
+              pSortableColumn="field"
+              class="num"
+              [title]="'card.field' | transloco"
+            >
+              {{ "gameNumber.f" | transloco }} <p-sortIcon field="field" />
+            </th>
+            <th
+              pSortableColumn="day"
+              class="num"
+              [title]="'card.day' | transloco"
+            >
+              {{ "gameNumber.d" | transloco }} <p-sortIcon field="day" />
+            </th>
+            <th
+              pSortableColumn="gameNumber"
+              class="num"
+              [title]="'gameNumber.gameOfDay' | transloco"
+            >
+              {{ "gameNumber.g" | transloco }} <p-sortIcon field="gameNumber" />
+            </th>
+            <th pSortableColumn="name">
+              {{ "tournaments.name" | transloco }} <p-sortIcon field="name" />
+            </th>
+            <th pSortableColumn="team1Name">
+              {{ "games.team1" | transloco }} <p-sortIcon field="team1Name" />
+            </th>
+            <th pSortableColumn="team2Name">
+              {{ "games.team2" | transloco }} <p-sortIcon field="team2Name" />
+            </th>
+            <th
+              pSortableColumn="win_condition"
+              [title]="'gameForm.shortCondition' | transloco"
+            >
+              {{ "games.cond" | transloco }}
+              <p-sortIcon field="win_condition" />
+            </th>
+            <th pSortableColumn="cutsCount" class="num">
+              Cuts <p-sortIcon field="cutsCount" />
+            </th>
+            <th
+              pSortableColumn="renderRank"
+              [title]="'games.rendersTitle' | transloco"
+            >
+              {{ "gameFiles.renders" | transloco }}
+              <p-sortIcon field="renderRank" />
+            </th>
+            <th [title]="'games.filesTitle' | transloco">
+              {{ "nav.files" | transloco }}
+            </th>
+            <th pSortableColumn="diskBytes" [title]="diskTitle | transloco">
+              {{ "tournaments.disk" | transloco }}
+              <p-sortIcon field="diskBytes" />
+            </th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-game>
+          <tr
+            class="clickable-row"
+            appRowLink="/game-edit"
+            [rowLinkParams]="{ url: game._links?.self?.href }"
+          >
+            <td class="select-cell" (click)="$event.stopPropagation()">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="isSelected(game)"
+                (onChange)="toggleSelection(game, $event.checked)"
+              />
+            </td>
+            <td class="num number-part">{{ pad(game.field_number, 2) }}</td>
+            <td class="num number-part">{{ pad(game.day_number, 1) }}</td>
+            <td class="num number-part">{{ pad(game.game_number, 2) }}</td>
+            <td>
+              <a
+                class="row-link-label"
+                routerLink="/game-edit"
+                [queryParams]="{ url: game._links?.self?.href }"
+                >{{ game.name }}</a
+              >
+            </td>
+            <td>{{ game.team1Name }}</td>
+            <td>{{ game.team2Name }}</td>
+            <td>{{ game.win_condition }}</td>
+            <td class="num">{{ game.cutsCount }}</td>
+            <td>
+              <app-game-renders [renders]="game.renders" />
+            </td>
+            <td>
+              <a
+                routerLink="/game-files"
+                [queryParams]="{ url: game._links?.self?.href }"
+                [title]="'games.manageFiles' | transloco"
+                ><app-game-files [storage]="storage()[game.pk]"
+              /></a>
+            </td>
+            <td><app-game-disk [storage]="storage()[game.pk]" /></td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="12" class="empty-state">
+              {{ "filters.noMatch" | transloco }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <section class="create-game-panel">
+    <div class="create-game-fields">
+      <label class="field team-field">
+        <span class="field-label">{{ "games.gameName" | transloco }}</span>
+        <input pInputText [(ngModel)]="newGameName" />
+      </label>
+
+      <label class="field source-field">
+        <span class="field-label">{{ "games.sourceFile" | transloco }}</span>
+        <p-select
+          [options]="sourceFiles()"
+          [filter]="true"
+          [placeholder]="'games.chooseRush' | transloco"
+          [(ngModel)]="selectedSourceFile"
+          (ngModelChange)="onSourceFileSelected($event)"
+        />
+      </label>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        (click)="onAddSourceFile()"
+      >
+        {{ "common.add" | transloco }}
+      </button>
+      <button
+        pButton
+        type="button"
+        class="create-game-button"
+        [disabled]="!newGameName.trim() || !selectedSourceFiles().length"
+        (click)="onCreateGame()"
+      >
+        {{ "games.createGame" | transloco }}
+      </button>
+    </div>
+
+    <!-- Rushes not in the folder yet: they go there, then join the game's
+         files. -->
+    <app-rush-upload
+      [tournamentUrl]="tournament()?._links?.self?.href"
+      (uploaded)="onRushUploaded($event)"
+    />
+
+    <div class="create-game-preview">
+      <div class="preview-box">
+        @if (sourceFilePreviewUrl) {
+          <video
+            class="source-preview"
+            controls
+            crossorigin="anonymous"
+            preload="metadata"
+            [attr.src]="sourceFilePreviewUrl"
+          ></video>
+        } @else {
+          <div class="preview-empty">
+            {{ "games.previewHint" | transloco }}
+          </div>
+        }
+      </div>
+
+      <div class="selected-files">
+        <div class="selected-files-header">
+          {{ "games.gameFiles" | transloco }}
+        </div>
+        @if (selectedSourceFiles().length) {
+          <div class="selected-file-list">
+            @for (file of selectedSourceFiles(); track file) {
+              <div class="selected-file-row">
+                <span class="selected-file-name">{{ file }}</span>
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  severity="danger"
+                  [text]="true"
+                  (click)="onRemoveSourceFile(file)"
+                >
+                  {{ "common.remove" | transloco }}
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="selected-files-empty">
+            {{ "primeng.noFileChosenMessage" | transloco }}
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</div>

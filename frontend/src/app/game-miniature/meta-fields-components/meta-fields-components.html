@@ -1,0 +1,124 @@
+<ng-container [formGroup]="form">
+  <label class="field form-row">
+    <span class="field-label">{{ "miniature.videoName" | transloco }}</span>
+    <input pInputText formControlName="video_name" />
+    <span class="field-hint counter"
+      >{{ (form.get("video_name")?.value || "").length }}/120</span
+    >
+  </label>
+
+  <label class="field form-row" for="description">
+    <span class="field-label">{{ "thumbs.description" | transloco }}</span>
+    <textarea
+      pTextarea
+      formControlName="description"
+      id="description"
+      maxlength="5000"
+      [placeholder]="'miniature.descriptionPlaceholder' | transloco"
+      rows="5"
+    ></textarea>
+    <span class="field-hint hints">
+      <span>{{ "miniature.descriptionHint" | transloco }}</span>
+      <span>{{ (form.get("description")?.value || "").length }}/5000</span>
+    </span>
+  </label>
+
+  <div class="publication-row">
+    <div class="field yt-video-field">
+      <span class="field-label">{{
+        "miniature.linkedVideos" | transloco
+      }}</span>
+      @if (linkedVideos.length > 1) {
+        <span class="yt-duplicate">
+          <i class="pi pi-exclamation-triangle"></i>
+          {{
+            "miniature.duplicates" | transloco: { count: linkedVideos.length }
+          }}
+        </span>
+      }
+      @for (video of linkedVideos; track video.pk) {
+        <div
+          class="yt-linked"
+          [class.yt-linked--target]="video.pk === targetPk"
+        >
+          <button
+            pButton
+            type="button"
+            [text]="true"
+            size="small"
+            [icon]="video.pk === targetPk ? 'pi pi-star-fill' : 'pi pi-star'"
+            [title]="
+              (video.pk === targetPk
+                ? 'miniature.isTarget'
+                : 'miniature.makeTarget'
+              ) | transloco
+            "
+            [disabled]="linkedVideos.length < 2"
+            (click)="targetChosen.emit(video.pk)"
+          ></button>
+          <div class="yt-linked__text">
+            <a [href]="youtubeUrl(video)" target="_blank" rel="noopener">{{
+              video.title
+            }}</a>
+            <span class="yt-linked__meta">
+              {{ video.channel }} · {{ statusOf(video).label | transloco }} ·
+              {{ video.publication_date | appDate: "dateTime" }}
+            </span>
+          </div>
+          <button
+            pButton
+            type="button"
+            [text]="true"
+            size="small"
+            severity="danger"
+            icon="pi pi-times"
+            [title]="'miniature.unlink' | transloco"
+            (click)="videoUnlinked.emit(video.pk)"
+          ></button>
+        </div>
+      } @empty {
+        <span class="field-hint">{{
+          "miniature.noLinkedVideo" | transloco
+        }}</span>
+      }
+      <p-select
+        class="yt-add"
+        [options]="addChoices"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        filterBy="label"
+        [placeholder]="'miniature.addVideo' | transloco"
+        appendTo="body"
+        [ngModel]="null"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="$event !== null && videoAdded.emit($event)"
+      />
+    </div>
+
+    <div class="publication-date">
+      <label class="field" for="publication_date">
+        <span class="field-label">{{
+          "miniature.publicationDate" | transloco
+        }}</span>
+        <input
+          pInputText
+          formControlName="publication_date"
+          id="publication_date"
+          placeholder="YYYY-MM-DDThh:mm"
+          type="datetime-local"
+        />
+        <span class="field-hint">{{ "miniature.localTime" | transloco }}</span>
+      </label>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        class="publication-date__now"
+        (click)="setPublicationToNow()"
+      >
+        {{ "miniature.now" | transloco }}
+      </button>
+    </div>
+  </div>
+</ng-container>

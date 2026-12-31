@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+.team-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-with-action > .team-select {
+  display: flex;
+}

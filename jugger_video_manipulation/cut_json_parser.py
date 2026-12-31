@@ -1,0 +1,341 @@
+"""Cut JSON parser."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Literal, NotRequired, TypedDict
+
+#: `false_start` marks the second a false start keeps (see
+#: `with_false_starts`): it plays like a point but is not one, so it gets no
+#: chapter. Never written in a file.
+Point = TypedDict(
+    "Point",
+    {
+        "in": int,
+        "out": int,
+        "point": Literal["left", "right", "nopoint"] | None,
+        "false_start": NotRequired[bool],
+    },
+)
+
+Side = Literal["left", "right"]
+
+
+class MatchEvent(TypedDict):
+    """Something that changes how the score is read, without being drawn.
+
+    A side switch swaps which team the `left` and `right` of a point refer to;
+    a set end banks the current score and starts the next set. Neither draws
+    anything, which is why they live here and not in `overlays` — encoding a
+    switch as a Warning would mean matching on text meant for the screen.
+    """
+
+    type: Literal["side_switch", "set_end"]
+    tc: int
+
+
+class ScoreboardDisplay(TypedDict):
+    """How the bar is drawn."""
+
+    position: NotRequired[Literal["top", "bottom"]]
+    logos: NotRequired[bool]
+    history: NotRequired[bool]
+
+
+class TitleCardDisplay(TypedDict):
+    """How the opening card is drawn."""
+
+    background: NotRequired[Literal["blur", "flat"]]
+    length: NotRequired[int]
+
+
+class Display(TypedDict):
+    """Editing choices, as opposed to what happened in the match."""
+
+    scoreboard: NotRequired[ScoreboardDisplay]
+    title_card: NotRequired[TitleCardDisplay]
+    #: Steady each kept point against the camera shaking in the wind. Off
+    #: unless the editor asks.
+    stabilise: NotRequired[bool]
+    #: Open the render on the title card. On unless the editor says no.
+    intro: NotRequired[bool]
+    #: Keep the video running past the last point, its result on the board.
+    #: On unless the editor says no.
+    tail: NotRequired[bool]
+    #: The YouTube channel whose theme dresses the overlays; also where the
+    #: video goes by default. Absent: the default look.
+    channel: NotRequired[int]
+
+
+class SideSwitchOverlay(TypedDict):
+    """The teams change ends.
+
+    Draws nothing: it swaps which team the `left` of a point refers to. It
+    lives among the overlays because that is where they are edited — one list
+    of things that happen at a timecode — but it carries its own type rather
+    than being a Warning with "switch side" written in it, so the renderer
+    never has to read text meant for the screen.
+    """
+
+    type: Literal["SideSwitch"]
+    tc: int
+
+
+class SetEndOverlay(TypedDict):
+    """A set is over: bank the score and start the next one at zero."""
+
+    type: Literal["SetEnd"]
+    tc: int
+
+
+class WarningOverlay(TypedDict):
+    """Overlay structure for warnings."""
+
+    type: Literal["Warning"]
+    warning_type: str
+    text: str
+    tc: int
+    length: NotRequired[int]
+
+
+class FalseStartOverlay(TypedDict):
+    """A false start: the teams ran before the signal, and play restarts.
+
+    Not a point, and not a plain warning either. The render keeps one second
+    of it, from `tc`, and names it on screen for two and a half — with `text`
+    after the label when there is any, alone otherwise. It never counts in
+    the score, never makes a chapter, and is never a point for the model.
+    """
+
+    type: Literal["FalseStart"]
+    tc: int
+    text: str
+
+
+Overlay = WarningOverlay | SideSwitchOverlay | SetEndOverlay | FalseStartOverlay
+
+#: How much of a false start the render keeps, and how long it is named.
+FALSE_START_SECONDS = 1.0
+FALSE_START_WARNING_SECONDS = 2.5
+#: What the strip says, as the published videos say it.
+FALSE_START_LABEL = "False start"
+
+#: The match block older cut files carry, under both of its names. What it
+#: said — the teams, the condition, the sets, the starting score — now belongs
+#: to the game, so the block is skipped when a file still has it.
+GAME_INFO_TYPES = ("GameInfo", "TeamIntroduction")
+
+#: The events that change how the score reads, as opposed to what is drawn.
+SCORE_EVENTS = ("SideSwitch", "SetEnd")
+
+
+def _as_int(value: Any) -> int | None:
+    """Return `value` as an int, or None when it is not one."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class CutJsonParser:
+    """Parse cut JSON payloads."""
+
+    def __init__(self, cut_json_path: str | Path) -> None:
+        """Initialize the parser with a cut JSON file path.
+
+        Args:
+            cut_json_path: path to the cut JSON file
+        """
+        self.cut_json_path = Path(cut_json_path)
+
+    def load(self) -> dict[str, Any]:
+        """Load raw cut JSON data or return empty defaults.
+
+        Returns:
+            raw JSON data with "points" and "overlays" keys
+        """
+        if not self.cut_json_path.exists():
+            return {"points": [], "overlays": []}
+        with self.cut_json_path.open() as f:
+            data: dict[str, Any] = json.load(f)
+        return data
+
+    def parse_points(self, raw: dict[str, Any]) -> list[Point]:
+        """Parse point ranges from raw JSON data.
+
+        Args:
+            raw: raw JSON data containing point entries
+        Returns:
+            parsed list of points
+        """
+        points = raw.get("points") or []
+        parsed: list[Point] = []
+        for item in points:
+            if not isinstance(item, dict):
+                continue
+            try:
+                in_frame = int(item.get("in", 0))
+                out_frame = int(item.get("out", 0))
+            except (TypeError, ValueError):
+                continue
+            point = item.get("point")
+            if point not in ("left", "right", "nopoint"):
+                point = None
+            parsed.append({"in": in_frame, "out": out_frame, "point": point})
+        return parsed
+
+    @staticmethod
+    def _parse_warning(item: dict[str, Any]) -> WarningOverlay:
+        """Parse one warning entry."""
+        overlay: WarningOverlay = {
+            "type": "Warning",
+            "warning_type": str(item.get("warning_type", "")),
+            "text": str(item.get("text", "")),
+            "tc": _as_int(item.get("tc")) or 0,
+        }
+        length = _as_int(item.get("length"))
+        if length is not None:
+            overlay["length"] = length
+        return overlay
+
+    def parse_overlays(self, raw: dict[str, Any]) -> list[Overlay]:
+        """Parse overlay entries from raw JSON data.
+
+        Args:
+            raw: raw JSON data containing overlay entries
+        Returns:
+            parsed list of overlays
+        """
+        parsed: list[Overlay] = []
+        for item in raw.get("overlays") or []:
+            if not isinstance(item, dict):
+                continue
+            kind = item.get("type")
+            if kind in SCORE_EVENTS:
+                tc = _as_int(item.get("tc"))
+                if tc is not None:
+                    parsed.append({"type": kind, "tc": tc})
+            elif kind == "Warning":
+                parsed.append(self._parse_warning(item))
+            elif kind == "FalseStart":
+                tc = _as_int(item.get("tc"))
+                if tc is not None:
+                    parsed.append(
+                        {
+                            "type": "FalseStart",
+                            "tc": tc,
+                            "text": str(item.get("text", "")),
+                        }
+                    )
+        return parsed
+
+    @staticmethod
+    def _parse_scoreboard(block: Any) -> ScoreboardDisplay:
+        """Parse the scoreboard options of a display block."""
+        if not isinstance(block, dict):
+            return {}
+        parsed: ScoreboardDisplay = {}
+        if block.get("position") in ("top", "bottom"):
+            parsed["position"] = block["position"]
+        for key in ("logos", "history"):
+            if isinstance(block.get(key), bool):
+                parsed[key] = block[key]
+        return parsed
+
+    @staticmethod
+    def _parse_title_card(block: Any) -> TitleCardDisplay:
+        """Parse the title-card options of a display block."""
+        if not isinstance(block, dict):
+            return {}
+        parsed: TitleCardDisplay = {}
+        if block.get("background") in ("blur", "flat"):
+            parsed["background"] = block["background"]
+        length = _as_int(block.get("length"))
+        if length is not None:
+            parsed["length"] = length
+        return parsed
+
+    def parse_display(self, raw: dict[str, Any]) -> Display:
+        """Parse the display block: editing choices, not match facts.
+
+        Args:
+            raw: raw JSON data
+        Returns:
+            the parsed display options, empty when the block is absent
+        """
+        block = raw.get("display")
+        if not isinstance(block, dict):
+            return {}
+
+        display: Display = {}
+        bar = self._parse_scoreboard(block.get("scoreboard"))
+        if bar:
+            display["scoreboard"] = bar
+        card = self._parse_title_card(block.get("title_card"))
+        if card:
+            display["title_card"] = card
+        if isinstance(block.get("stabilise"), bool):
+            display["stabilise"] = block["stabilise"]
+        if isinstance(block.get("intro"), bool):
+            display["intro"] = block["intro"]
+        if isinstance(block.get("tail"), bool):
+            display["tail"] = block["tail"]
+        channel = _as_int(block.get("channel"))
+        if channel is not None:
+            display["channel"] = channel
+        return display
+
+    def parse(self) -> tuple[list[Point], list[Overlay]]:
+        """Parse points and overlays from the configured JSON file.
+
+        Returns:
+            tuple of parsed points and overlays
+        """
+        raw = self.load()
+        return self.parse_points(raw), self.parse_overlays(raw)
+
+    def parse_all(self) -> tuple[list[Point], list[Overlay], Display]:
+        """Parse every block in one read.
+
+        Returns:
+            points, overlays and display options
+        """
+        raw = self.load()
+        return (
+            self.parse_points(raw),
+            self.parse_overlays(raw),
+            self.parse_display(raw),
+        )
+
+
+def with_false_starts(
+    points: list[Point], overlays: list[Overlay], fps: float
+) -> list[Point]:
+    """Return the points the render plays: the file's, and a second per false start.
+
+    The file says where a false start happened, not how much of it to keep:
+    that takes the frame rate, which only the render knows. Each one becomes
+    `FALSE_START_SECONDS` from its `tc`, without a side, marked so that it
+    gets no chapter.
+
+    Args:
+        points: the file's points.
+        overlays: the file's overlays, false starts among them.
+        fps: the frame rate the file counts in.
+
+    Returns:
+        Every point, in order of their start.
+    """
+    length = round(FALSE_START_SECONDS * fps)
+    kept: list[Point] = [
+        {
+            "in": overlay["tc"],
+            "out": overlay["tc"] + length,
+            "point": "nopoint",
+            "false_start": True,
+        }
+        for overlay in overlays
+        if overlay["type"] == "FalseStart"
+    ]
+    return sorted([*points, *kept], key=lambda point: int(point["in"]))

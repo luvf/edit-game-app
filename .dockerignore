@@ -1,0 +1,26 @@
+# Whitelist: the repository holds videos, databases and caches that must
+# never reach an image. Only what the images need is let in.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!manage.py
+!edit_game/
+!accounts/
+!core/
+!api/
+!game_autoedit/
+!jugger_video_manipulation/
+!templates/
+!static/
+!locale/
+!docker/
+!autoedit_seed/
+!THIRD_PARTY_NOTICES.md
+!frontend/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+**/__pycache__/
+**/*.mo

@@ -1,0 +1,143 @@
+<main class="main">
+  <nav class="app-nav">
+    <div class="app-tabs">
+      <a class="app-tab" routerLink="/tournaments" routerLinkActive="active">{{
+        "nav.tournaments" | transloco
+      }}</a>
+      @if (auth.signedIn()) {
+        <a class="app-tab" routerLink="/games" routerLinkActive="active">{{
+          "nav.games" | transloco
+        }}</a>
+        <a class="app-tab" routerLink="/youtube" routerLinkActive="active"
+          >YouTube</a
+        >
+        <a
+          class="app-tab"
+          routerLink="/render-queue"
+          routerLinkActive="active"
+          [title]="queueTitle()"
+        >
+          {{ "nav.renderQueue" | transloco }}
+          @if (queue().pending) {
+            <span class="tab-badge"
+              >{{ queue().active }}/{{ queue().pending }}</span
+            >
+          }
+          @if (queue().failed) {
+            <span class="tab-badge failed">{{ queue().failed }}</span>
+          }
+        </a>
+      }
+      <!-- Where we come from: the tournament of a game, for example. -->
+      @for (link of navLinks(); track $index) {
+        <a
+          class="context-back"
+          [routerLink]="link.routerLink"
+          [queryParams]="link.queryParams"
+        >
+          <i class="pi pi-chevron-left"></i>{{ linkLabel(link) }}
+        </a>
+      }
+      <!-- The current page, in the bar: what it shows (a game, a
+           tournament) and its other views as a switch. -->
+      @if (navService.title(); as title) {
+        <span class="nav-title" [title]="title">{{ title }}</span>
+      }
+      @if (navService.views().length) {
+        <p-selectbutton
+          class="view-switch"
+          [attr.aria-label]="'nav.views' | transloco"
+          [options]="viewOptions()"
+          optionLabel="label"
+          [ngModel]="activeView()"
+          (ngModelChange)="openView($event)"
+          [allowEmpty]="false"
+          size="small"
+        />
+      }
+    </div>
+    <!-- en | fr | de: the code as a button, the language's name on hover. -->
+    <p-selectbutton
+      class="lang-picker"
+      [options]="langOptions"
+      optionValue="value"
+      [allowEmpty]="false"
+      [ngModel]="i18n.lang()"
+      (ngModelChange)="chooseLang($event)"
+      [attr.aria-label]="'lang.label' | transloco"
+      size="small"
+    >
+      <ng-template #item let-option>
+        <span [title]="option.name">{{ option.label }}</span>
+      </ng-template>
+    </p-selectbutton>
+    <button
+      pButton
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      class="theme-toggle"
+      type="button"
+      (click)="themeService.toggle()"
+      [attr.aria-label]="
+        (themeService.theme() === 'dark' ? 'nav.lightMode' : 'nav.darkMode')
+          | transloco
+      "
+      [title]="
+        (themeService.theme() === 'dark' ? 'nav.lightMode' : 'nav.darkMode')
+          | transloco
+      "
+    >
+      <i
+        class="pi"
+        [class.pi-sun]="themeService.theme() === 'dark'"
+        [class.pi-moon]="themeService.theme() !== 'dark'"
+      ></i>
+    </button>
+    @if (auth.signedIn()) {
+      <span class="user-name" [title]="auth.user()?.username ?? ''">{{
+        auth.user()?.username
+      }}</span>
+      <button
+        pButton
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        type="button"
+        (click)="signOut()"
+        [attr.aria-label]="'auth.signOut' | transloco"
+        [title]="'auth.signOut' | transloco"
+      >
+        <i class="pi pi-sign-out"></i>
+      </button>
+    } @else {
+      <a pButton [text]="true" routerLink="/login">{{
+        "auth.signIn" | transloco
+      }}</a>
+    }
+  </nav>
+
+  <!-- The actions of the current page, under the bar. -->
+  @if (hasContext()) {
+    <div class="app-context">
+      @if (navActions().length) {
+        <span class="context-actions">
+          @for (action of navActions(); track $index) {
+            <button
+              pButton
+              [outlined]="true"
+              type="button"
+              [title]="action.title ? action.title() : ''"
+              (click)="action.onClick()"
+            >
+              {{ action.labelKey | transloco }}
+            </button>
+          }
+        </span>
+      }
+    </div>
+  }
+
+  <router-outlet />
+  <app-reauth-dialog />
+</main>

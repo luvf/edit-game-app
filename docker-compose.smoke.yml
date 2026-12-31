@@ -1,0 +1,15 @@
+# The smoke test of the deployment (docker/smoke.sh): a throwaway database next
+# to it, and a throwaway storage.
+
+services:
+  app:
+    env_file: !override
+      - ${SMOKE_ENV}
+    volumes:
+      - smoke-storage:/data/storage
+    # Caddy's port only: the API's port is not published.
+    ports: !override
+      - "80:80"
+
+volumes:
+  smoke-storage:

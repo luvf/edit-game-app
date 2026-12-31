@@ -1,0 +1,152 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrahead %}{{ block.super }}
+<style>
+  .orphan-group { margin-bottom: 1.5em; }
+  .orphan-group table { width: 100%; }
+  .orphan-video th { text-align: left; }
+  .orphan-file td { padding-left: 2em; font-size: 0.9em; }
+  .orphan-missing { color: var(--error-fg, #ba2121); }
+  .orphan-present { color: var(--body-quiet-color, #666); font-weight: bold; }
+  .orphan-note { margin: 0.5em 0 1em; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<p>
+  {% blocktranslate trimmed %}
+    No game and no cut points at these videos. Their <em>VideoFile</em> rows
+    go with them. Check the list before confirming.
+  {% endblocktranslate %}
+</p>
+
+{% if clean %}
+<div class="module orphan-group">
+  <h2>{% blocktranslate trimmed count videos=clean|length %}
+    {{ videos }} video with no file on the disk — to delete
+  {% plural %}
+    {{ videos }} videos with no file on the disk — to delete
+  {% endblocktranslate %}</h2>
+  <table>
+    {% for report in clean %}
+      <tr class="orphan-video">
+        <th colspan="4">
+          #{{ report.video.pk }} — {{ report.video }}
+          <span class="orphan-note">{% blocktranslate trimmed with created=report.video.created_at|date:"SHORT_DATE_FORMAT" count rows=report.rows|length %}
+            created on {{ created }}, {{ rows }} VideoFile row
+          {% plural %}
+            created on {{ created }}, {{ rows }} VideoFile rows
+          {% endblocktranslate %}</span>
+        </th>
+      </tr>
+      {% for row in report.rows %}
+        <tr class="orphan-file">
+          <td>#{{ row.pk }}</td>
+          <td>{{ row.quality }}.{{ row.format }}</td>
+          <td>{% if row.path %}{{ row.path }}{% else %}{% translate "(no path)" %}{% endif %}</td>
+          <td class="orphan-missing">✗ {% translate "file missing" %}</td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if with_files %}
+<div class="module orphan-group">
+  <h2>{% blocktranslate trimmed count videos=with_files|length with size=total_bytes|filesizeformat %}
+    {{ videos }} video whose files still exist ({{ size }})
+  {% plural %}
+    {{ videos }} videos whose files still exist ({{ size }})
+  {% endblocktranslate %}</h2>
+  <p class="orphan-note">
+    {% blocktranslate trimmed %}
+      Held back by default: deleting these rows would leave the files on the
+      disk with nothing left to name them.
+    {% endblocktranslate %}
+  </p>
+  <table>
+    {% for report in with_files %}
+      <tr class="orphan-video">
+        <th colspan="4">
+          #{{ report.video.pk }} — {{ report.video }}
+          <span class="orphan-note">{% blocktranslate trimmed with created=report.video.created_at|date:"SHORT_DATE_FORMAT" size=report.bytes_on_disk|filesizeformat count files=report.files_on_disk|length %}
+            created on {{ created }}, {{ files }} file present, {{ size }}
+          {% plural %}
+            created on {{ created }}, {{ files }} files present, {{ size }}
+          {% endblocktranslate %}</span>
+        </th>
+      </tr>
+      {% for row in report.rows %}
+        <tr class="orphan-file">
+          <td>#{{ row.pk }}</td>
+          <td>{{ row.quality }}.{{ row.format }}</td>
+          <td>{% if row.path %}{{ row.path }}{% else %}{% translate "(no path)" %}{% endif %}</td>
+          {% if row.exists_on_disk %}
+            <td class="orphan-present">✓ {% blocktranslate trimmed with size=row.size|filesizeformat %}{{ size }} on the disk{% endblocktranslate %}</td>
+          {% else %}
+            <td class="orphan-missing">✗ {% translate "file missing" %}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if skipped %}
+<div class="module orphan-group">
+  <h2>{% blocktranslate trimmed count videos=skipped|length %}
+    {{ videos }} selected video is not an orphan — skipped
+  {% plural %}
+    {{ videos }} selected videos are not orphans — skipped
+  {% endblocktranslate %}</h2>
+  <table>
+    {% for video in skipped %}
+      <tr><td>#{{ video.pk }} — {{ video }}</td><td>{{ video.kind }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {% for pk in selected %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ pk }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="delete_orphan_videos">
+  <input type="hidden" name="select_across" value="{{ select_across }}">
+  <input type="hidden" name="index" value="{{ index }}">
+  <input type="hidden" name="confirm" value="yes">
+
+  {% if with_files %}
+  <p>
+    <label>
+      <input type="checkbox" name="delete_files">
+      {% blocktranslate trimmed count videos=with_files|length with size=total_bytes|filesizeformat %}
+        Also delete the video above <strong>and erase its files from the disk</strong> ({{ size }}).
+        This cannot be undone.
+      {% plural %}
+        Also delete the {{ videos }} videos above <strong>and erase their files from the disk</strong> ({{ size }}).
+        This cannot be undone.
+      {% endblocktranslate %}
+    </label>
+  </p>
+  {% endif %}
+
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Yes, delete' %}" class="default">
+    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">{% translate 'Cancel' %}</a>
+  </div>
+</form>
+{% endblock %}

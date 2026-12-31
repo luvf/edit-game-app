@@ -1,0 +1,239 @@
+<div class="game-edit">
+  @if (game(); as game) {
+    <section class="game-header">
+      <!-- The game: its name, its TTJGG number and its conditions. -->
+      <div class="header-col header-identity">
+        <label class="field name-field">
+          <span class="field-label">{{ "tournaments.name" | transloco }}</span>
+          <span class="field-with-action">
+            <input pInputText [(ngModel)]="nameDraft" />
+            <!-- Numero, equipes et condition courte tels qu'a l'ecran. -->
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [text]="true"
+              [title]="'gameEdit.generateNameTitle' | transloco"
+              [attr.aria-label]="'gameEdit.generateName' | transloco"
+              (click)="onGenerateName()"
+            >
+              <i class="pi pi-sparkles"></i>
+            </button>
+          </span>
+          <span
+            class="field-hint source-name"
+            [title]="'files: ' + game.files"
+            >{{ "gameEdit.files" | transloco: { files: game.files } }}</span
+          >
+          @if (segment(); as part) {
+            <span
+              class="field-hint source-name"
+              [title]="'gameEdit.segmentTitle' | transloco"
+              >{{ "gameEdit.segment" | transloco: { part: part | msg } }}</span
+            >
+          }
+        </label>
+
+        <div class="header-line">
+          <!-- The game number, TTJGG: it is what names its renders. -->
+          <div class="field match-number-field">
+            <span class="field-label"
+              >{{ "gameNumber.short" | transloco }}
+              <output
+                class="match-number"
+                [title]="'gameEdit.numberTitle' | transloco"
+                >{{ numberPreview() }}</output
+              ></span
+            >
+            <div
+              class="match-number-group"
+              role="group"
+              [attr.aria-label]="'gameNumber.aria' | transloco"
+            >
+              <input
+                type="number"
+                min="0"
+                [attr.aria-label]="'card.field' | transloco"
+                [title]="'card.field' | transloco"
+                [max]="numberMax.field"
+                [ngModel]="fieldNumberDraft()"
+                (ngModelChange)="fieldNumberDraft.set($event)"
+              />
+              <span class="match-number-sep">·</span>
+              <input
+                type="number"
+                min="0"
+                [attr.aria-label]="'card.day' | transloco"
+                [title]="'card.day' | transloco"
+                [max]="numberMax.day"
+                [ngModel]="dayNumberDraft()"
+                (ngModelChange)="dayNumberDraft.set($event)"
+              />
+              <span class="match-number-sep">·</span>
+              <input
+                type="number"
+                min="0"
+                [attr.aria-label]="'filters.game' | transloco"
+                [title]="'filters.game' | transloco"
+                [max]="numberMax.game"
+                [ngModel]="gameNumberDraft()"
+                (ngModelChange)="gameNumberDraft.set($event)"
+              />
+            </div>
+          </div>
+          <label class="field match-win-condition">
+            <span class="field-label">{{
+              "gameForm.shortCondition" | transloco
+            }}</span>
+            <!-- The usual conditions; any other code stays possible. -->
+            <app-win-condition-input
+              [title]="'gameEdit.inRenderName' | transloco"
+              placeholder="1a10+2v"
+              [value]="winConditionDraft()"
+              (valueChange)="onWinConditionChange($event)"
+            />
+          </label>
+          <label class="field match-time-limit">
+            <span class="field-label">{{
+              "gameEdit.timeLimit" | transloco
+            }}</span>
+            <p-select
+              [options]="timeLimitChoices()"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              [ngModel]="timeLimitDraft()"
+              (ngModelChange)="timeLimitDraft.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="header-line">
+          <label class="field match-sets">
+            <span class="field-label">{{
+              "gameEdit.setsToWin" | transloco
+            }}</span>
+            <input
+              pInputText
+              type="number"
+              min="1"
+              [ngModel]="setsToWinDraft()"
+              (ngModelChange)="setsToWinDraft.set($event)"
+            />
+          </label>
+          <label class="field match-condition">
+            <span class="field-label">{{
+              "gameEdit.winCondition" | transloco
+            }}</span>
+            <span class="field-with-action">
+              <input
+                pInputText
+                [placeholder]="'gameEdit.winConditionPlaceholder' | transloco"
+                [ngModel]="conditionDraft()"
+                (ngModelChange)="conditionDraft.set($event)"
+              />
+              <!-- Condition courte et condition temporelle telles qu'a l'ecran. -->
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                [text]="true"
+                [title]="'gameEdit.generateConditionTitle' | transloco"
+                [attr.aria-label]="'gameEdit.generateCondition' | transloco"
+                (click)="onGenerateCondition()"
+              >
+                <i class="pi pi-sparkles"></i>
+              </button>
+            </span>
+          </label>
+          <button
+            pButton
+            type="button"
+            class="save-button"
+            (click)="onSaveNameTeam()"
+          >
+            {{ "common.save" | transloco }}
+          </button>
+        </div>
+      </div>
+
+      <!-- The teams, and each one's score under it. Team 1 starts on the
+           left: it gets a point scored on the left. -->
+      <div class="header-col header-teams">
+        <app-team-select
+          class="team-cell"
+          [label]="'gameEdit.team1' | transloco"
+          [teams]="teams()"
+          [ngModel]="team1Draft()"
+          (ngModelChange)="team1Draft.set($event)"
+        >
+          <app-team-create
+            teamSuffix
+            (created)="onTeamCreated(1, $event)"
+          ></app-team-create>
+        </app-team-select>
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          class="swap-teams"
+          [title]="'gameEdit.swapTeamsTitle' | transloco"
+          [attr.aria-label]="'gameEdit.swapTeams' | transloco"
+          (click)="onSwapTeams()"
+        >
+          <i class="pi pi-arrow-right-arrow-left"></i>
+        </button>
+        <app-team-select
+          class="team-cell"
+          [label]="'gameEdit.team2' | transloco"
+          [teams]="teams()"
+          [ngModel]="team2Draft()"
+          (ngModelChange)="team2Draft.set($event)"
+        >
+          <app-team-create
+            teamSuffix
+            (created)="onTeamCreated(2, $event)"
+          ></app-team-create>
+        </app-team-select>
+        <label
+          class="field start-score"
+          [title]="'gameEdit.startScoreTitle' | transloco"
+        >
+          <span class="field-label">{{
+            "gameEdit.startScore1" | transloco
+          }}</span>
+          <input
+            pInputText
+            placeholder="10-3"
+            [ngModel]="startTeam1Draft()"
+            (ngModelChange)="startTeam1Draft.set($event)"
+            (blur)="padStartScores()"
+          />
+        </label>
+        <label
+          class="field start-score"
+          [title]="'gameEdit.startScoreTitle' | transloco"
+        >
+          <span class="field-label">{{
+            "gameEdit.startScore2" | transloco
+          }}</span>
+          <input
+            pInputText
+            placeholder="8-0"
+            [ngModel]="startTeam2Draft()"
+            (ngModelChange)="startTeam2Draft.set($event)"
+            (blur)="padStartScores()"
+          />
+        </label>
+      </div>
+
+      <!-- Laissee vide expres. -->
+      <div class="header-col header-spare"></div>
+    </section>
+
+    <app-game-edit-cuts [game]="game"></app-game-edit-cuts>
+  } @else {
+    <p class="loading">{{ "common.loading" | transloco }}</p>
+  }
+</div>

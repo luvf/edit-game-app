@@ -1,0 +1,60 @@
+<button
+  pButton
+  [outlined]="true"
+  severity="secondary"
+  type="button"
+  class="video-menu-trigger"
+  #trigger
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  [disabled]="!game()"
+  (click)="toggle($event)"
+>
+  {{ "videoMenu.trigger" | transloco }} ▾
+</button>
+
+<p-popover #panel (onShow)="open.set(true)" (onHide)="open.set(false)">
+  <div
+    class="video-menu"
+    role="dialog"
+    [attr.aria-label]="'videoMenu.aria' | transloco"
+  >
+    <section>
+      <h3>{{ "gameFiles.proxy" | transloco }}</h3>
+      <p>{{ "videoMenu.proxyHint" | transloco }}</p>
+      <div class="video-menu-row">
+        <p-select
+          class="video-menu-select"
+          [ariaLabel]="'videoMenu.proxyQuality' | transloco"
+          [options]="renderPresets"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="proxyQuality"
+          size="small"
+        />
+        <button pButton type="button" (click)="onGenerateProxy()">
+          {{ "videoMenu.generate" | transloco }}
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h3>{{ "gameFiles.archive" | transloco }}</h3>
+      <p>{{ "videoMenu.archiveHint" | transloco }}</p>
+      <button
+        pButton
+        type="button"
+        [outlined]="true"
+        (click)="onCreateArchive()"
+      >
+        {{ "videoMenu.createArchive" | transloco }}
+      </button>
+    </section>
+
+    @if (message(); as note) {
+      <p class="video-menu-message" [class.is-error]="note.error">
+        {{ note.text }}
+      </p>
+    }
+  </div>
+</p-popover>

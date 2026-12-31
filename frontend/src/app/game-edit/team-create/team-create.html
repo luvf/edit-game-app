@@ -1,0 +1,68 @@
+<button
+  pButton
+  [text]="true"
+  [rounded]="true"
+  severity="secondary"
+  type="button"
+  [title]="'team.createTitle' | transloco"
+  [attr.aria-label]="'team.create' | transloco"
+  (click)="toggle($event)"
+>
+  <i class="pi pi-user-plus"></i>
+</button>
+
+<p-popover
+  #panel
+  appendTo="body"
+  (onShow)="open.set(true)"
+  (onHide)="open.set(false)"
+>
+  <form class="team-create-bubble" (ngSubmit)="create()">
+    <h3>{{ "team.new" | transloco }}</h3>
+
+    <label class="field">
+      <span class="field-label">{{ "tournaments.name" | transloco }}</span>
+      <input
+        pInputText
+        name="name"
+        required
+        [ngModel]="name"
+        (ngModelChange)="onNameChange($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{
+        "tournamentForm.shortName" | transloco
+      }}</span>
+      <input
+        pInputText
+        name="shortName"
+        [maxlength]="shortNameLength"
+        [(ngModel)]="shortName"
+      />
+      <span class="field-hint"
+        >{{ shortName.length }} / {{ shortNameLength }}</span
+      >
+    </label>
+
+    <label class="team-create-logo">
+      <span>{{ "team.logo" | transloco }}</span>
+      <input type="file" accept="image/*" (change)="onLogoSelected($event)" />
+      <small>{{ "team.logoHint" | transloco }}</small>
+    </label>
+
+    @if (error(); as message) {
+      <p class="team-create-error">{{ message }}</p>
+    }
+
+    <div class="team-create-actions">
+      <button pButton type="button" [text]="true" (click)="close()">
+        {{ "common.cancel" | transloco }}
+      </button>
+      <button pButton type="submit" [disabled]="pending()">
+        {{ (pending() ? "team.creating" : "team.createButton") | transloco }}
+      </button>
+    </div>
+  </form>
+</p-popover>

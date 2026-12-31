@@ -1,0 +1,36 @@
+.create-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.color-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.color-hex {
+  width: 8rem;
+  font-family: ui-monospace, monospace;
+}
+
+button[type="submit"] {
+  align-self: flex-end;
+}
+
+.hint {
+  color: var(--p-text-muted-color);
+}
+
+.error {
+  margin: 0;
+  color: var(--p-red-500);
+}

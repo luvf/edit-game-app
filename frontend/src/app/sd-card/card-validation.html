@@ -1,0 +1,474 @@
+<div class="validation">
+  @if (card(); as card) {
+    <header class="top">
+      <h2>
+        {{
+          (card.name ? "validation.titleOf" : "validation.titleCard")
+            | transloco: { name: card.name }
+        }}
+      </h2>
+      @if (cards().length > 1) {
+        <p-select
+          size="small"
+          [options]="cards()"
+          optionLabel="name"
+          optionValue="pk"
+          [ngModel]="card.pk"
+          (ngModelChange)="openCard($event)"
+          [title]="'validation.otherCard' | transloco"
+        >
+          <ng-template #selectedItem let-item>{{
+            cardLabel(item)
+          }}</ng-template>
+          <ng-template #item let-item>{{ cardLabel(item) }}</ng-template>
+        </p-select>
+      }
+      <span class="hint">
+        <code>{{
+          !card.folder
+            ? "rushs/"
+            : card.renamed
+              ? "rushs/" + card.folder + "_…"
+              : "rushs/" + card.folder + "/"
+        }}</code>
+        · {{ "validation.field" | transloco: { field: card.field_number } }}
+      </span>
+    </header>
+
+    @if (upload(); as queue) {
+      <p class="message upload-note" [class.is-error]="queue.summary().errors">
+        @if (queue.active()) {
+          <i class="pi pi-spin pi-spinner"></i>
+          {{ "validation.uploading" | transloco: queue.summary() }}
+        } @else {
+          {{ "validation.uploaded" | transloco: queue.summary() }}
+        }
+        @if (queue.summary().errors) {
+          {{ "validation.uploadErrors" | transloco: queue.summary() }}
+        }
+      </p>
+    }
+
+    @if (message(); as note) {
+      <p class="message" [class.is-error]="note.error">
+        {{ note.text }}
+        @for (game of created(); track game.pk) {
+          <a
+            routerLink="/game-edit"
+            [queryParams]="{ url: game._links?.self?.href }"
+            >{{ game.name }}</a
+          >
+        }
+      </p>
+    }
+
+    <div class="view-choice">
+      <p-selectbutton
+        size="small"
+        [options]="modes()"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="mode()"
+        (ngModelChange)="setMode($event)"
+      />
+      <p-selectbutton
+        class="takes"
+        size="small"
+        [options]="viewChoices()"
+        optionLabel="label"
+        optionValue="index"
+        [allowEmpty]="false"
+        [ngModel]="viewIndex()"
+        (ngModelChange)="selectView($event)"
+      />
+    </div>
+
+    <div class="layout">
+      <section class="left">
+        @if (!hasLocal()) {
+          <div class="pick">
+            <p>{{ "validation.pickHint" | transloco }}</p>
+            <button
+              pButton
+              type="button"
+              [outlined]="true"
+              (click)="folder.click()"
+            >
+              {{ "card.pickFolder" | transloco }}
+            </button>
+            <input
+              #folder
+              type="file"
+              hidden
+              multiple
+              webkitdirectory
+              (change)="onPicked(folder)"
+            />
+          </div>
+        }
+        <!-- No browser controls: its bar would only show one chapter, the
+             take puts several end to end. In CORS mode: the videos of a
+             card coming from the disk come from nginx, another server, and
+             Firefox otherwise blocks their partial reads (it says so as an
+             unsupported MIME type). -->
+        <video
+          [hidden]="!hasLocal()"
+          #player
+          class="player"
+          crossorigin="anonymous"
+          preload="metadata"
+          (click)="togglePlay()"
+          (loadedmetadata)="onLoaded()"
+          (timeupdate)="onTime()"
+          (play)="onPlay(true)"
+          (pause)="onPlay(false)"
+          (ended)="onEnded()"
+        ></video>
+        <div class="player-bar">
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="!hasLocal()"
+            [attr.aria-label]="
+              (playing() ? 'player.pause' : 'player.play') | transloco
+            "
+            (click)="togglePlay()"
+          >
+            <i [class]="playing() ? 'pi pi-pause' : 'pi pi-play'"></i>
+          </button>
+          <span class="metric">{{ timecode(position()) }}</span>
+          <span class="metric muted">/ {{ timecode(total()) }}</span>
+          @if (hasLrv()) {
+            <label class="lrv">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="useLrv()"
+                (ngModelChange)="setUseLrv($event)"
+              />
+              {{ "validation.lrvLight" | transloco }}
+            </label>
+          }
+          <span class="spacer"></span>
+          <button
+            pButton
+            type="button"
+            size="small"
+            [text]="true"
+            (click)="addGame()"
+          >
+            + {{ "validation.gameFromHere" | transloco }}
+          </button>
+        </div>
+        <svg
+          class="curve"
+          viewBox="0 0 1000 100"
+          preserveAspectRatio="none"
+          (click)="onCurveClick($event)"
+        >
+          @for (draft of viewDrafts(); track draft.key) {
+            <rect
+              [attr.x]="(viewStart(draft) / (total() || 1)) * 1000"
+              [attr.width]="
+                ((viewEnd(draft) - viewStart(draft)) / (total() || 1)) * 1000
+              "
+              y="0"
+              height="100"
+              [class.done]="!!draft.game"
+              [class.hovered]="hovered() === draft.key"
+              [class.current]="playingIn() === draft.key"
+              (mouseenter)="hovered.set(draft.key)"
+              (mouseleave)="hovered.set(null)"
+            />
+          }
+          <line x1="0" x2="1000" y1="50" y2="50" class="threshold" />
+          <!-- The camera stops: a take ends, the next one starts. -->
+          @for (cut of cuts(); track cut.take.pk) {
+            <line
+              [attr.x1]="(cut.at / (total() || 1)) * 1000"
+              [attr.x2]="(cut.at / (total() || 1)) * 1000"
+              y1="0"
+              y2="100"
+              class="take-cut"
+            />
+          }
+          <polyline [attr.points]="curvePoints()" />
+          <line
+            [attr.x1]="(position() / (total() || 1)) * 1000"
+            [attr.x2]="(position() / (total() || 1)) * 1000"
+            y1="0"
+            y2="100"
+            class="cursor-halo"
+          />
+          <line
+            [attr.x1]="(position() / (total() || 1)) * 1000"
+            [attr.x2]="(position() / (total() || 1)) * 1000"
+            y1="0"
+            y2="100"
+            class="cursor"
+          />
+        </svg>
+        @if (cuts().length) {
+          <div class="cut-labels">
+            @for (cut of cuts(); track cut.take.pk) {
+              <span
+                class="cut-label"
+                [style.left.%]="(cut.at / (total() || 1)) * 100"
+                >{{
+                  "validation.inTake" | transloco: { take: cut.take.take }
+                }}</span
+              >
+            }
+          </div>
+        }
+        <p class="hint">{{ "validation.curveHint" | transloco }}</p>
+      </section>
+
+      <section class="right">
+        <div class="list-head">
+          <span class="hint">{{
+            "validation.gameCount" | transloco: { count: viewDrafts().length }
+          }}</span>
+          <button
+            pButton
+            type="button"
+            size="small"
+            [text]="true"
+            [title]="'validation.resetViewTitle' | transloco"
+            (click)="resetView()"
+          >
+            <i class="pi pi-undo"></i> {{ "validation.resetView" | transloco }}
+          </button>
+        </div>
+        @for (draft of viewDrafts(); track draft.key) {
+          <article
+            class="sheet"
+            [class.done]="!!draft.game"
+            [class.hovered]="hovered() === draft.key"
+            [class.current]="playingIn() === draft.key"
+            (mouseenter)="hovered.set(draft.key)"
+            (mouseleave)="hovered.set(null)"
+          >
+            @if (draft.game) {
+              <header>
+                <strong>{{ createdName(draft) }}</strong>
+                <span class="hint">{{
+                  "validation.createdOne" | transloco
+                }}</span>
+              </header>
+            } @else {
+              <div
+                class="sheet-line bounds"
+                [class.invalid]="!!problemsOf(draft, 'bounds')"
+                [title]="problemsOf(draft, 'bounds')"
+              >
+                <label>
+                  <span class="label-row" (dblclick)="seek(viewStart(draft))">
+                    {{ "validation.start" | transloco }}
+                  </span>
+                  <span class="input-row">
+                    @if (outside(draft, "start"); as where) {
+                      <span class="elsewhere">{{ where }}</span>
+                    } @else {
+                      <input
+                        pInputText
+                        [ngModel]="timecode(viewStart(draft))"
+                        (change)="
+                          setBound(draft, 'start', $any($event.target).value)
+                        "
+                        (dblclick)="seek(viewStart(draft))"
+                      />
+                    }
+                    <button
+                      type="button"
+                      class="frame-button"
+                      [title]="'validation.takePlayerTime' | transloco"
+                      (click)="setHere(draft, 'start')"
+                    >
+                      <span class="frame-dot"></span>
+                    </button>
+                  </span>
+                </label>
+                <span class="duration-between">
+                  {{ timecode(viewEnd(draft) - viewStart(draft)) }}
+                  @if (spansTakes(draft); as spans) {
+                    <span
+                      class="spans"
+                      [title]="'validation.takesOfGame' | transloco"
+                      >{{ spans }}</span
+                    >
+                  }
+                </span>
+                <label>
+                  <span
+                    class="label-row"
+                    (dblclick)="seek(viewEnd(draft) - 10)"
+                  >
+                    {{ "validation.end" | transloco }}
+                  </span>
+                  <span class="input-row">
+                    @if (outside(draft, "end"); as where) {
+                      <span class="elsewhere">{{ where }}</span>
+                    } @else {
+                      <input
+                        pInputText
+                        [ngModel]="timecode(viewEnd(draft))"
+                        (change)="
+                          setBound(draft, 'end', $any($event.target).value)
+                        "
+                        (dblclick)="seek(viewEnd(draft) - 10)"
+                      />
+                    }
+                    <button
+                      type="button"
+                      class="frame-button"
+                      [title]="'validation.takePlayerTime' | transloco"
+                      (click)="setHere(draft, 'end')"
+                    >
+                      <span class="frame-dot"></span>
+                    </button>
+                  </span>
+                </label>
+                <span class="spacer"></span>
+                @if (draft.proposed) {
+                  <button
+                    pButton
+                    type="button"
+                    size="small"
+                    severity="secondary"
+                    [text]="true"
+                    [title]="'validation.resetDraftTitle' | transloco"
+                    [attr.aria-label]="'validation.reset' | transloco"
+                    (click)="reset(draft)"
+                  >
+                    <i class="pi pi-undo"></i>
+                  </button>
+                }
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  severity="danger"
+                  [text]="true"
+                  [title]="'validation.removeGame' | transloco"
+                  [attr.aria-label]="'common.delete' | transloco"
+                  (click)="remove(draft)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+
+              <div class="sheet-line match">
+                <!-- The game number, TTJGG, as on a game's page. -->
+                <div
+                  class="field"
+                  [class.invalid]="!!problemsOf(draft, 'number')"
+                  [title]="problemsOf(draft, 'number')"
+                >
+                  <span class="field-label"
+                    >{{ "gameNumber.short" | transloco }}
+                    <output class="match-number">{{ number(draft) }}</output>
+                  </span>
+                  <div
+                    class="match-number-group"
+                    role="group"
+                    [attr.aria-label]="'gameNumber.aria' | transloco"
+                  >
+                    <input
+                      type="number"
+                      min="0"
+                      [title]="'card.field' | transloco"
+                      [max]="numberMax.field"
+                      [ngModel]="draft.field"
+                      (ngModelChange)="update(draft, { field: +$event || 0 })"
+                    />
+                    <span class="match-number-sep">·</span>
+                    <input
+                      type="number"
+                      min="0"
+                      [title]="'card.day' | transloco"
+                      [max]="numberMax.day"
+                      [ngModel]="draft.day"
+                      (ngModelChange)="update(draft, { day: +$event || 0 })"
+                    />
+                    <span class="match-number-sep">·</span>
+                    <input
+                      type="number"
+                      min="0"
+                      [title]="'gameNumber.gameTitle' | transloco"
+                      [max]="numberMax.game"
+                      [ngModel]="numbers().get(draft.key)"
+                      (ngModelChange)="setGameNumber(draft, $event)"
+                    />
+                  </div>
+                </div>
+                <label class="field">
+                  <span class="field-label">{{
+                    "gameForm.shortCondition" | transloco
+                  }}</span>
+                  <app-win-condition-input
+                    class="condition"
+                    [value]="draft.winCondition"
+                    (valueChange)="update(draft, { winCondition: $event })"
+                  />
+                </label>
+                <app-team-select
+                  [class.invalid]="!!problemsOf(draft, 'teams')"
+                  [title]="problemsOf(draft, 'teams')"
+                  [class.missing]="!draft.team1"
+                  [label]="'gameForm.team1' | transloco"
+                  [teams]="teams()"
+                  [ngModel]="draft.team1"
+                  (ngModelChange)="update(draft, { team1: $event })"
+                />
+                <app-team-select
+                  [class.invalid]="!!problemsOf(draft, 'teams')"
+                  [title]="problemsOf(draft, 'teams')"
+                  [class.missing]="!draft.team2"
+                  [label]="'gameForm.team2' | transloco"
+                  [teams]="teams()"
+                  [ngModel]="draft.team2"
+                  (ngModelChange)="update(draft, { team2: $event })"
+                />
+              </div>
+              <div class="sheet-line">
+                <span class="name">{{ extraName(draft) }}</span>
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="hint">{{ "validation.noGame" | transloco }}</p>
+        }
+        @if (pending().length) {
+          <!-- The title is on the wrapper: a disabled button does not show its own. -->
+          <div
+            class="create-all"
+            [title]="
+              blocking()
+                ? ('validation.fixFirst' | transloco: { problems: blocking() })
+                : ('validation.createAllTitle' | transloco)
+            "
+          >
+            <button
+              pButton
+              type="button"
+              [disabled]="busy() || !!blocking()"
+              (click)="createAll()"
+            >
+              {{
+                "validation.createAll" | transloco: { count: pending().length }
+              }}
+            </button>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (noCard()) {
+    <p class="hint">{{ "validation.noCard" | transloco }}</p>
+  } @else {
+    <p class="hint">{{ "common.loading" | transloco }}</p>
+  }
+</div>

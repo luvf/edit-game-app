@@ -1,0 +1,748 @@
+# German translation of the edit_game backend messages.
+# English (in the code) is the reference. Edit the msgstr lines, then run
+# `make compilemessages`. After changing messages in the code: `make messages`.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: edit_game\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-27 11:22+0000\n"
+"PO-Revision-Date: 2026-11-26 20:00+0100\n"
+"Last-Translator: edit_game\n"
+"Language-Team: edit_game\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: api/serializers.py:570
+msgid "The start must be positive."
+msgstr "Der Anfang muss positiv sein."
+
+#: api/serializers.py:582
+msgid "The end must be positive."
+msgstr "Das Ende muss positiv sein."
+
+#: api/serializers.py:586 api/views.py:111
+msgid "The end must come after the start."
+msgstr "Das Ende muss nach dem Anfang liegen."
+
+#: api/serializers.py:599
+msgid "Expected {\"team1\": [...], \"team2\": [...]}."
+msgstr "Erwartet: {\"team1\": [...], \"team2\": [...]}."
+
+#: api/serializers.py:714
+msgid "The content sent is not valid JSON."
+msgstr "Der gesendete Inhalt ist kein gültiges JSON."
+
+#: api/serializers.py:1004
+msgid "A take has at least one file."
+msgstr "Eine Aufnahme hat mindestens eine Datei."
+
+#: api/serializers.py:1010
+msgid "File names, without a folder."
+msgstr "Dateinamen, ohne Ordner."
+
+#: api/serializers.py:1061
+msgid "Number of instants refused."
+msgstr "Anzahl der Zeitpunkte abgelehnt."
+
+#: api/serializers.py:1109
+msgid "A card has at least one take."
+msgstr "Eine Karte hat mindestens eine Aufnahme."
+
+#: api/serializers.py:1112
+msgid "A file is listed twice."
+msgstr "Eine Datei ist doppelt aufgeführt."
+
+#: api/views.py:107
+msgid "source_start and source_end are seconds."
+msgstr "source_start und source_end sind Sekunden."
+
+#: api/views.py:109
+msgid "The start and the end must be positive."
+msgstr "Anfang und Ende müssen positiv sein."
+
+#: api/views.py:121
+msgid "The body must be application/octet-stream."
+msgstr "Der Body muss application/octet-stream sein."
+
+#: api/views.py:126
+msgid "offset and total are required."
+msgstr "offset und total sind erforderlich."
+
+#: api/views.py:193 api/views.py:211
+msgid "No YouTube resource linked to this video."
+msgstr "Keine YouTube-Ressource mit diesem Video verknüpft."
+
+#: api/views.py:316
+msgid "No youtube or high render on disk: the thumbnail is taken from the published video."
+msgstr "Kein YouTube- oder High-Rendering auf der Festplatte: das Thumbnail wird aus dem veröffentlichten Video genommen."
+
+#: api/views.py:653 api/views.py:1173
+msgid "files must be a list."
+msgstr "files muss eine Liste sein."
+
+#: api/views.py:665
+msgid "files is required."
+msgstr "files ist erforderlich."
+
+#: api/views.py:854
+msgid "filename is required."
+msgstr "filename ist erforderlich."
+
+#: api/views.py:864 api/views.py:872
+msgid "Invalid filename."
+msgstr "Ungültiger Dateiname."
+
+#: api/views.py:1195
+msgid "id is required."
+msgstr "id ist erforderlich."
+
+#: api/views.py:1207
+#, python-format
+msgid "The disk refused: %(error)s"
+msgstr "Die Festplatte hat abgelehnt: %(error)s"
+
+#: api/views.py:1310
+msgid "The cut proposal was added to the render queue."
+msgstr "Der Cut-Vorschlag wurde zur Render-Warteschlange hinzugefügt."
+
+#: api/views.py:1350
+msgid "The archive generation was added to the render queue."
+msgstr "Die Archiv-Erstellung wurde zur Render-Warteschlange hinzugefügt."
+
+#: api/views.py:1457 api/views.py:1515
+msgid "This cut carries no curves."
+msgstr "Dieser Cut hat keine Kurven."
+
+#: api/views.py:1547
+msgid "upload_file is required."
+msgstr "upload_file ist erforderlich."
+
+#: api/views.py:1555
+#, python-format
+msgid "The uploaded file is '%(extension)s', expected 'otio' or 'json'."
+msgstr "Die hochgeladene Datei ist '%(extension)s', erwartet 'otio' oder 'json'."
+
+#: api/views.py:1581
+msgid "path or filename is required."
+msgstr "path oder filename ist erforderlich."
+
+#: api/views.py:1589
+msgid "The cut has no tournament."
+msgstr "Der Cut hat kein Turnier."
+
+#: api/views.py:1604
+#, python-format
+msgid "File not found: %(path)s"
+msgstr "Datei nicht gefunden: %(path)s"
+
+#: api/views.py:1760
+msgid "No bytes."
+msgstr "Keine Bytes."
+
+#: api/views.py:1783
+msgid "Unknown take."
+msgstr "Unbekannte Aufnahme."
+
+#: api/views.py:1836 api/views.py:1855
+msgid "Unknown tournament."
+msgstr "Unbekanntes Turnier."
+
+#: core/admin.py:223
+msgid "duration (min)"
+msgstr "Dauer (Min.)"
+
+#: core/admin.py:303
+msgid "file present (last check)"
+msgstr "Datei vorhanden (letzte Prüfung)"
+
+#: core/admin.py:337
+msgid "file"
+msgstr "Datei"
+
+#: core/admin.py:430
+msgid "game"
+msgstr "Spiel"
+
+#: core/admin.py:440
+msgid "files"
+msgstr "Dateien"
+
+#: core/admin.py:450
+#, python-format
+msgid "%(present)s / %(total)s on disk"
+msgstr "%(present)s / %(total)s auf der Festplatte"
+
+#: core/admin.py:454
+msgid "Delete the selected orphan videos"
+msgstr "Ausgewählte verwaiste Videos löschen"
+
+#: core/admin.py:470
+msgid "No orphan video in the selection."
+msgstr "Kein verwaistes Video in der Auswahl."
+
+#: core/admin.py:488
+#, python-format
+msgid "%(videos)s orphan video(s) deleted, %(rows)s VideoFile row(s), %(files)s file(s) erased from the disk."
+msgstr "%(videos)s verwaiste(s) Video(s) gelöscht, %(rows)s VideoFile-Zeile(n), %(files)s Datei(en) von der Festplatte gelöscht."
+
+#: core/admin.py:503
+#, python-format
+msgid "%(videos)s video(s) kept: their files are still on the disk (%(size).2f GB)."
+msgstr "%(videos)s Video(s) behalten: ihre Dateien sind noch auf der Festplatte (%(size).2f GB)."
+
+#: core/admin.py:522
+msgid "Delete the orphan videos"
+msgstr "Verwaiste Videos löschen"
+
+#: core/admin.py:586
+msgid "Check the files, repair the paths, update the fps"
+msgstr "Dateien prüfen, Pfade reparieren, fps aktualisieren"
+
+#: core/admin.py:617
+#, python-format
+msgid "%(count)s file(s) checked: %(summary)s"
+msgstr "%(count)s Datei(en) geprüft: %(summary)s"
+
+#: core/admin.py:627
+#, python-format
+msgid "... and %(count)s other file(s) in error, filter on 'file present' to see them."
+msgstr "... und %(count)s weitere Datei(en) mit Fehlern, nach „Datei vorhanden“ filtern, um sie zu sehen."
+
+#: core/models/card.py:39
+msgid "card sent"
+msgstr "gesendete Karte"
+
+#: core/models/card.py:41
+msgid "already on disk"
+msgstr "schon auf der Festplatte"
+
+#: core/models/card.py:57
+msgid "low, from the .LRV"
+msgstr "low, aus den .LRV"
+
+#: core/models/card.py:61
+msgid "none"
+msgstr "keiner"
+
+#: core/models/card.py:178 core/models/card.py:256 core/models/render_queue/base.py:50
+msgid "waiting"
+msgstr "wartend"
+
+#: core/models/card.py:179 core/models/card.py:257 core/models/render_queue/base.py:51
+msgid "running"
+msgstr "läuft"
+
+#: core/models/card.py:180 core/models/card.py:258 core/models/render_queue/base.py:52
+msgid "done"
+msgstr "fertig"
+
+#: core/models/card.py:181 core/models/card.py:259 core/models/disk_check.py:188 core/models/job_log.py:36 core/models/render_queue/base.py:53 core/models/video.py:101
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+#: core/models/card.py:255
+msgid "receiving the frames"
+msgstr "Bilder werden empfangen"
+
+#: core/models/disk_check.py:22
+msgid "server start"
+msgstr "Serverstart"
+
+#: core/models/disk_check.py:24
+msgid "daily"
+msgstr "täglich"
+
+#: core/models/disk_check.py:25
+msgid "weekly"
+msgstr "wöchentlich"
+
+#: core/models/disk_check.py:26
+msgid "command"
+msgstr "Befehl"
+
+#: core/models/disk_check.py:45
+msgid "the roots that did not answer"
+msgstr "die Wurzeln, die nicht geantwortet haben"
+
+#: core/models/disk_check.py:184
+msgid "receiving"
+msgstr "wird empfangen"
+
+#: core/models/disk_check.py:185
+msgid "received, waiting for the copy"
+msgstr "empfangen, wartet auf die Kopie"
+
+#: core/models/disk_check.py:186
+msgid "copying"
+msgstr "wird kopiert"
+
+#: core/models/disk_check.py:187
+msgid "in place"
+msgstr "vorhanden"
+
+#: core/models/game.py:75
+msgid "Win condition, as free text, shown on the opening card."
+msgstr "Siegbedingung als freier Text, auf der Eröffnungskarte angezeigt."
+
+#: core/models/game.py:84
+msgid "Score when the recording starts, for a game already under way: {\"team1\": [10, 3], \"team2\": [8, 0]}, one number per set, the last one being the set in progress."
+msgstr "Spielstand beim Start der Aufnahme, für ein schon laufendes Spiel: {\"team1\": [10, 3], \"team2\": [8, 0]}, eine Zahl pro Satz, die letzte ist der laufende Satz."
+
+#: core/models/game.py:96
+msgid "Field number, on 2 digits."
+msgstr "Feldnummer, zweistellig."
+
+#: core/models/game.py:101
+msgid "Day number, on 1 digit."
+msgstr "Tagesnummer, einstellig."
+
+#: core/models/game.py:106
+msgid "Number of the game in the day, on 2 digits."
+msgstr "Nummer des Spiels am Tag, zweistellig."
+
+#: core/models/game.py:113
+msgid "Win condition as a short code, like 1a10+2v: it goes into the name of the renders."
+msgstr "Siegbedingung als Kurzcode, wie 1a10+2v: sie steht im Namen der Renderings."
+
+#: core/models/game.py:122
+msgid "Time limit, in minutes; empty if none."
+msgstr "Zeitlimit in Minuten; leer, wenn keins."
+
+#: core/models/game.py:131
+msgid "Start of the game in the first file, in seconds."
+msgstr "Beginn des Spiels in der ersten Datei, in Sekunden."
+
+#: core/models/game.py:137
+msgid "End of the game in the last file, in seconds; empty: to the end."
+msgstr "Ende des Spiels in der letzten Datei, in Sekunden; leer: bis zum Schluss."
+
+#: core/models/game.py:157
+msgid "High-quality video used as the archive/master for the encodings of this game."
+msgstr "Video in hoher Qualität, das als Archiv/Master für die Kodierungen dieses Spiels dient."
+
+#: core/models/game.py:351
+#, python-format
+msgid "Rushes still being copied to the storage: %(files)s"
+msgstr "Rushes werden noch in den Speicher kopiert: %(files)s"
+
+#: core/models/game.py:436
+msgid "The rushes of this game are not all on disk: the archive cannot be rendered again."
+msgstr "Die Rushes dieses Spiels sind nicht alle auf der Festplatte: das Archiv kann nicht neu gerendert werden."
+
+#: core/models/game.py:444
+msgid "This game already has an archive. Use force=true to regenerate it."
+msgstr "Dieses Spiel hat schon ein Archiv. Mit force=true neu erzeugen."
+
+#: core/models/game.py:467
+msgid "A render queue item for this game and preset already exists. Use force=true to create a new one."
+msgstr "Ein Render-Job für dieses Spiel und dieses Preset existiert schon. Mit force=true einen neuen anlegen."
+
+#: core/models/job_log.py:35
+msgid "ok"
+msgstr "ok"
+
+#: core/models/job_log.py:57
+msgid "seconds of source"
+msgstr "Sekunden der Quelle"
+
+#: core/models/job_log.py:81
+msgid "seconds"
+msgstr "Sekunden"
+
+#: core/models/render_queue/base.py:49 core/models/video.py:98
+msgid "created"
+msgstr "angelegt"
+
+#: core/models/render_queue/base.py:67
+msgid "0 goes first, 5 last. 0 is kept for a choice of the user."
+msgstr "0 kommt zuerst, 5 zuletzt. 0 ist einer Wahl des Benutzers vorbehalten."
+
+#: core/models/render_queue/ffmpeg.py:719
+msgid "Test render: without overlay, intro card or stabilisation, written outside the cut's files. It is used to measure the encoding against the rushes, frame by frame."
+msgstr "Test-Rendering: ohne Overlay, Intro-Karte oder Stabilisierung, außerhalb der Dateien des Cuts geschrieben. Es dient dazu, die Kodierung Bild für Bild mit den Rushes zu vergleichen."
+
+#: core/models/video.py:99
+msgid "rendering"
+msgstr "wird gerendert"
+
+#: core/models/video.py:100
+msgid "ready"
+msgstr "bereit"
+
+#: core/models/video.py:112
+msgid "orphan"
+msgstr "verwaist"
+
+#: core/models/video.py:270
+msgid "no path recorded"
+msgstr "kein Pfad gespeichert"
+
+#: core/models/video.py:271
+msgid "file missing from the disk"
+msgstr "Datei fehlt auf der Festplatte"
+
+#: core/models/video.py:272
+msgid "ffprobe could not read the file"
+msgstr "ffprobe konnte die Datei nicht lesen"
+
+#: core/models/video.py:273
+msgid "stale path, repaired"
+msgstr "veralteter Pfad, repariert"
+
+#: core/models/video.py:274
+msgid "fps empty, now filled in"
+msgstr "fps leer, jetzt ausgefüllt"
+
+#: core/models/video.py:275
+msgid "wrong fps, corrected"
+msgstr "falsche fps, korrigiert"
+
+#: core/models/video.py:276
+msgid "file present, fps already right"
+msgstr "Datei vorhanden, fps schon richtig"
+
+#: core/utils/card_games.py:70
+msgid "The duration of a file of the take is unknown."
+msgstr "Die Dauer einer Datei der Aufnahme ist unbekannt."
+
+#: core/utils/card_games.py:79
+#, python-format
+msgid "Bounds %(start).0f-%(end).0f s outside the take (%(total).0f s)."
+msgstr "Grenzen %(start).0f-%(end).0f s außerhalb der Aufnahme (%(total).0f s)."
+
+#: core/utils/card_games.py:124 core/utils/card_games.py:127
+#, python-format
+msgid "Unknown team: %(team)s"
+msgstr "Unbekanntes Team: %(team)s"
+
+#: core/utils/card_games.py:161 core/utils/card_games.py:222
+#, python-format
+msgid "Take %(take)s is not from this card."
+msgstr "Aufnahme %(take)s gehört nicht zu dieser Karte."
+
+#: core/utils/card_games.py:166
+msgid "A game ends in a take filmed after its start."
+msgstr "Ein Spiel endet in einer Aufnahme, die nach seinem Anfang gefilmt wurde."
+
+#: core/utils/card_games.py:168
+msgid "A game does not run from one day to the next."
+msgstr "Ein Spiel geht nicht über zwei Tage."
+
+#: core/utils/card_games.py:352
+msgid "No game to create."
+msgstr "Kein Spiel anzulegen."
+
+#: core/utils/card_games.py:377
+#, python-format
+msgid "Game badly described: %(item)r"
+msgstr "Spiel falsch beschrieben: %(item)r"
+
+#: core/utils/curves.py:93
+#, python-format
+msgid "unreadable curves: %(error)s"
+msgstr "unlesbare Kurven: %(error)s"
+
+#: core/utils/curves.py:99
+#, python-format
+msgid "no known channel in %(file)s"
+msgstr "kein bekannter Kanal in %(file)s"
+
+#: core/utils/disk_rushes.py:230
+msgid "No take to import."
+msgstr "Keine Aufnahme zu importieren."
+
+#: core/utils/disk_rushes.py:246
+msgid "A take without a file."
+msgstr "Eine Aufnahme ohne Datei."
+
+#: core/utils/disk_rushes.py:250
+#, python-format
+msgid "Already in a card: %(files)s"
+msgstr "Schon in einer Karte: %(files)s"
+
+#: core/utils/disk_rushes.py:261
+#, python-format
+msgid "Not in the folder: %(files)s"
+msgstr "Nicht im Ordner: %(files)s"
+
+#: core/utils/game_files.py:71
+#, python-format
+msgid "File name refused: %(name)r."
+msgstr "Dateiname abgelehnt: %(name)r."
+
+#: core/utils/game_files.py:183
+msgid "A render of this game is queued or running: wait until it ends."
+msgstr "Ein Rendering dieses Spiels wartet oder läuft: warte, bis es fertig ist."
+
+#: core/utils/game_files.py:206
+msgid "No archive on disk: the rush is the only copy."
+msgstr "Kein Archiv auf der Festplatte: der Rush ist die einzige Kopie."
+
+#: core/utils/game_files.py:209
+#, python-format
+msgid "Also used by a game without an archive: %(games)s"
+msgstr "Auch von einem Spiel ohne Archiv verwendet: %(games)s"
+
+#: core/utils/game_files.py:232
+#, python-format
+msgid "Upload: %(state)s."
+msgstr "Upload: %(state)s."
+
+#: core/utils/game_files.py:236
+msgid "Not on disk."
+msgstr "Nicht auf der Festplatte."
+
+#: core/utils/game_files.py:237
+msgid "The rush is erased from the disk; the archive replaces it."
+msgstr "Der Rush wird von der Festplatte gelöscht; das Archiv ersetzt ihn."
+
+#: core/utils/game_files.py:239
+#, python-format
+msgid "It is also used by: %(games)s."
+msgstr "Er wird auch verwendet von: %(games)s."
+
+#: core/utils/game_files.py:275
+#, python-format
+msgid "Archive shared with: %(games)s; to be settled separately."
+msgstr "Archiv geteilt mit: %(games)s; separat zu klären."
+
+#: core/utils/game_files.py:279
+msgid "Rushes are missing from the disk: the archive is the only copy of the game."
+msgstr "Auf der Festplatte fehlen Rushes: das Archiv ist die einzige Kopie des Spiels."
+
+#: core/utils/game_files.py:290
+msgid "The archive is erased; it can be encoded again from the rushes."
+msgstr "Das Archiv wird gelöscht; es kann aus den Rushes neu kodiert werden."
+
+#: core/utils/game_files.py:307
+msgid "The proxy is erased; it can be generated again from the Video menu."
+msgstr "Der Proxy wird gelöscht; er lässt sich im Video-Menü neu erzeugen."
+
+#: core/utils/game_files.py:332
+msgid "The render is erased; it can be made again from the cut."
+msgstr "Das Rendering wird gelöscht; es lässt sich aus dem Cut neu erstellen."
+
+#: core/utils/game_files.py:335
+msgid "This render carries the publication (thumbnail, YouTube)."
+msgstr "Dieses Rendering trägt die Veröffentlichung (Thumbnail, YouTube)."
+
+#: core/utils/game_files.py:343
+msgid "A render of this cut is queued or running."
+msgstr "Ein Rendering dieses Cuts wartet oder läuft."
+
+#: core/utils/game_files.py:422
+msgid "This file does not belong to this game."
+msgstr "Diese Datei gehört nicht zu diesem Spiel."
+
+#: core/utils/game_files.py:441
+#, python-format
+msgid "The archive of %(game)s is not on disk right now."
+msgstr "Das Archiv von %(game)s ist gerade nicht auf der Festplatte."
+
+#: core/utils/game_files.py:457
+#, python-format
+msgid "Unknown kind of file: %(kind)r."
+msgstr "Unbekannte Dateiart: %(kind)r."
+
+#: core/utils/game_files.py:464
+msgid "Not all the rushes are on disk right now: the archive is kept."
+msgstr "Nicht alle Rushes sind gerade auf der Festplatte: das Archiv bleibt."
+
+#: core/utils/game_files.py:486
+msgid "A game has at least one source file."
+msgstr "Ein Spiel hat mindestens eine Quelldatei."
+
+#: core/utils/game_files.py:491
+#, python-format
+msgid "Not in the rushs folder of the tournament: %(files)s."
+msgstr "Nicht im rushs-Ordner des Turniers: %(files)s."
+
+#: core/utils/orphan_videos.py:40
+#, python-format
+msgid ", %(files)s file(s) on disk (%(size).2f GB)"
+msgstr ", %(files)s Datei(en) auf der Festplatte (%(size).2f GB)"
+
+#: core/utils/orphan_videos.py:51
+#, python-format
+msgid "%(rows)s VideoFile row(s)"
+msgstr "%(rows)s VideoFile-Zeile(n)"
+
+#: core/utils/orphan_videos.py:101
+#, python-format
+msgid "Could not delete %(path)s: %(error)s"
+msgstr "Konnte %(path)s nicht löschen: %(error)s"
+
+#: core/utils/rush_upload.py:76
+#, python-format
+msgid "The server already holds %(bytes)s bytes of this file."
+msgstr "Der Server hat schon %(bytes)s Bytes dieser Datei."
+
+#: core/utils/rush_upload.py:288
+msgid "The file received is larger than announced."
+msgstr "Die empfangene Datei ist größer als angekündigt."
+
+#: core/utils/rush_upload.py:315
+msgid "Invalid size or position."
+msgstr "Ungültige Größe oder Position."
+
+#: core/utils/rush_upload.py:317
+msgid "The chunk arrived damaged: send it again."
+msgstr "Das Stück kam beschädigt an: bitte erneut senden."
+
+#: core/utils/rush_upload.py:321
+#, python-format
+msgid "%(name)s is already in the rushs folder, or on its way."
+msgstr "%(name)s ist schon im rushs-Ordner oder unterwegs."
+
+#: core/utils/rush_upload.py:355
+#, python-format
+msgid "%(name)s arrived whole but unreadable: it was thrown away, send it again."
+msgstr "%(name)s kam vollständig, aber unlesbar an: es wurde verworfen, bitte erneut senden."
+
+#: core/utils/rush_upload.py:483
+#, python-format
+msgid "%(name)s is already in the rushs folder."
+msgstr "%(name)s ist schon im rushs-Ordner."
+
+#: core/utils/rush_upload.py:501
+msgid "The copy on the storage does not match the file received."
+msgstr "Die Kopie im Speicher entspricht nicht der empfangenen Datei."
+
+#: core/utils/rush_upload.py:542
+msgid "Nothing to resume: the file received is no longer there."
+msgstr "Nichts fortzusetzen: die empfangene Datei ist nicht mehr da."
+
+#: core/utils/rush_upload.py:545
+msgid "Another upload of this name is in progress."
+msgstr "Ein anderer Upload mit diesem Namen läuft."
+
+#: core/utils/split_preview.py:81 core/utils/split_preview.py:110
+msgid "This preview no longer takes frames."
+msgstr "Diese Vorschau nimmt keine Bilder mehr an."
+
+#: core/utils/split_preview.py:83
+msgid "Two frames are needed per instant."
+msgstr "Pro Zeitpunkt sind zwei Bilder nötig."
+
+#: core/utils/split_preview.py:85 core/utils/split_preview.py:124
+msgid "Instant outside the take."
+msgstr "Zeitpunkt außerhalb der Aufnahme."
+
+#: core/utils/split_preview.py:91
+msgid "Frame too large."
+msgstr "Bild zu groß."
+
+#: core/utils/split_preview.py:113 core/utils/split_preview.py:122
+msgid "Batch badly described."
+msgstr "Stapel falsch beschrieben."
+
+#: core/utils/split_preview.py:120
+msgid "Frames of an instant outside their run."
+msgstr "Bilder eines Zeitpunkts außerhalb ihrer Folge."
+
+#: core/utils/split_preview.py:126
+msgid "The bytes do not make the frames announced."
+msgstr "Die Bytes ergeben nicht die angekündigten Bilder."
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:18
+msgid "Home"
+msgstr "Start"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:27
+msgid "No game and no cut points at these videos. Their <em>VideoFile</em> rows go with them. Check the list before confirming."
+msgstr "Auf diese Videos verweist kein Spiel und kein Schnitt. Ihre <em>VideoFile</em>-Zeilen werden mit ihnen gelöscht. Prüfe die Liste, bevor du bestätigst."
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:35
+#, python-format
+msgid "%(videos)s video with no file on the disk — to delete"
+msgid_plural "%(videos)s videos with no file on the disk — to delete"
+msgstr[0] "%(videos)s Video ohne Datei auf der Festplatte — zu löschen"
+msgstr[1] "%(videos)s Videos ohne Datei auf der Festplatte — zu löschen"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:45
+#, python-format
+msgid "created on %(created)s, %(rows)s VideoFile row"
+msgid_plural "created on %(created)s, %(rows)s VideoFile rows"
+msgstr[0] "erstellt am %(created)s, %(rows)s VideoFile-Zeile"
+msgstr[1] "erstellt am %(created)s, %(rows)s VideoFile-Zeilen"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:56 templates/admin/core/video/delete_orphans_confirmation.html:94
+msgid "(no path)"
+msgstr "(kein Pfad)"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:57 templates/admin/core/video/delete_orphans_confirmation.html:98
+msgid "file missing"
+msgstr "Datei fehlt"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:67
+#, python-format
+msgid "%(videos)s video whose files still exist (%(size)s)"
+msgid_plural "%(videos)s videos whose files still exist (%(size)s)"
+msgstr[0] "%(videos)s Video, dessen Dateien noch existieren (%(size)s)"
+msgstr[1] "%(videos)s Videos, deren Dateien noch existieren (%(size)s)"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:73
+msgid "Held back by default: deleting these rows would leave the files on the disk with nothing left to name them."
+msgstr "Standardmäßig zurückgehalten: Würden diese Zeilen gelöscht, blieben die Dateien auf der Festplatte, ohne dass noch etwas sie benennt."
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:83
+#, python-format
+msgid "created on %(created)s, %(files)s file present, %(size)s"
+msgid_plural "created on %(created)s, %(files)s files present, %(size)s"
+msgstr[0] "erstellt am %(created)s, %(files)s Datei vorhanden, %(size)s"
+msgstr[1] "erstellt am %(created)s, %(files)s Dateien vorhanden, %(size)s"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:96
+#, python-format
+msgid "%(size)s on the disk"
+msgstr "%(size)s auf der Festplatte"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:109
+#, python-format
+msgid "%(videos)s selected video is not an orphan — skipped"
+msgid_plural "%(videos)s selected videos are not orphans — skipped"
+msgstr[0] "%(videos)s ausgewähltes Video ist nicht verwaist — übersprungen"
+msgstr[1] "%(videos)s ausgewählte Videos sind nicht verwaist — übersprungen"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:136
+#, python-format
+msgid "Also delete the video above <strong>and erase its files from the disk</strong> (%(size)s). This cannot be undone."
+msgid_plural "Also delete the %(videos)s videos above <strong>and erase their files from the disk</strong> (%(size)s). This cannot be undone."
+msgstr[0] "Auch das Video oben löschen <strong>und seine Dateien von der Festplatte entfernen</strong> (%(size)s). Nicht umkehrbar."
+msgstr[1] "Auch die %(videos)s Videos oben löschen <strong>und ihre Dateien von der Festplatte entfernen</strong> (%(size)s). Nicht umkehrbar."
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:148
+msgid "Yes, delete"
+msgstr "Ja, löschen"
+
+#: templates/admin/core/video/delete_orphans_confirmation.html:149
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: edit_game/admin_site.py
+msgid "Tournaments and games"
+msgstr "Turniere und Spiele"
+
+#: edit_game/admin_site.py
+msgid "SD cards"
+msgstr "SD-Karten"
+
+#: edit_game/admin_site.py
+msgid "Renders"
+msgstr "Renderings"
+
+#: edit_game/admin_site.py
+msgid "YouTube"
+msgstr "YouTube"
+
+#: edit_game/admin_site.py
+msgid "Accounts"
+msgstr "Konten"
+
+#: edit_game/admin_site.py
+msgid "Other"
+msgstr "Andere"

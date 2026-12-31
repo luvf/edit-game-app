@@ -1,0 +1,24 @@
+<!-- A block, not a <label>: a click in a label goes to its first button,
+     and opened the team creation slipped next to it. -->
+<div class="field">
+  <span class="field-label">{{ label || ("team.label" | transloco) }}</span>
+  <span class="field-with-action">
+    <p-select
+      class="team-select"
+      [options]="options()"
+      optionLabel="label"
+      optionValue="value"
+      [filter]="true"
+      filterBy="label"
+      [placeholder]="'team.choose' | transloco"
+      [ariaLabel]="label || ('team.label' | transloco)"
+      [showClear]="true"
+      [disabled]="disabled"
+      appendTo="body"
+      [ngModel]="value"
+      (ngModelChange)="onSelect($event)"
+    />
+    <!-- A button slipped in by the parent, like the one creating a team. -->
+    <ng-content select="[teamSuffix]"></ng-content>
+  </span>
+</div>

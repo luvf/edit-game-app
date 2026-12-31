@@ -1,0 +1,53 @@
+# The one address of a deployment: Caddy gets its HTTPS certificate by
+# itself (SITE_ADDRESS is a domain name pointing at this machine; ":80"
+# serves plain HTTP, behind another proxy that ends HTTPS). It runs in the
+# container of the backend (docker/all.sh).
+#
+#   /api/, /admin/, /api-auth/   Django (gunicorn, in this container)
+#   /static/                     Django's static files, in the image
+#   /medias/                     the files Django keeps (thumbnails, images)
+#   /tournois/                   the tournaments' videos, on the storage
+#   everything else              the front (Angular), its routes included
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# What Django adds to its own answers, for the ones Caddy serves itself
+	# (the front, the videos). HSTS is Django's, opt-in (DJANGO_HSTS_SECONDS).
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options SAMEORIGIN
+	}
+
+	# Uploads of rushes come in chunks of 32 MB.
+	request_body {
+		max_size 64MB
+	}
+
+	@django path /api/* /api-auth/* /admin/*
+	handle @django {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle_path /static/* {
+		root * /app/staticfiles
+		file_server
+	}
+
+	handle_path /medias/* {
+		root * /data/medias
+		file_server
+	}
+
+	handle_path /tournois/* {
+		root * /data/storage/tournois
+		file_server
+	}
+
+	handle {
+		root * /srv/front
+		try_files {path} /index.html
+		file_server
+	}
+}

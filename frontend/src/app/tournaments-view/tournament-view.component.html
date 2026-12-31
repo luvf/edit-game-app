@@ -1,0 +1,143 @@
+<div class="tournaments-page">
+  <p-table
+    #table
+    [value]="rows()"
+    sortField="dateTime"
+    [sortOrder]="-1"
+    (onSort)="sortField.set($event.field)"
+    size="small"
+    [rowHover]="true"
+  >
+    <ng-template #caption>
+      <div class="tournaments-toolbar">
+        <span class="tournaments-count">{{
+          "tournaments.count" | transloco: { count: total() }
+        }}</span>
+        <button
+          *appCan="'create_tournament'"
+          pButton
+          type="button"
+          (click)="openCreateDialog()"
+        >
+          + {{ "tournaments.new" | transloco }}
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="name">
+          {{ "tournaments.name" | transloco }} <p-sortIcon field="name" />
+        </th>
+        <th pSortableColumn="dateTime">
+          {{ "tournaments.date" | transloco }} <p-sortIcon field="dateTime" />
+        </th>
+        <th pSortableColumn="place">
+          {{ "tournaments.place" | transloco }} <p-sortIcon field="place" />
+        </th>
+        <th pSortableColumn="games_count" class="num">
+          {{ "tournaments.games" | transloco }}
+          <p-sortIcon field="games_count" />
+        </th>
+        @if (auth.signedIn()) {
+          <th pSortableColumn="diskBytes" [title]="diskTitle | transloco">
+            {{ "tournaments.disk" | transloco }}
+            <p-sortIcon field="diskBytes" />
+          </th>
+          <th></th>
+        }
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-tournament let-index="rowIndex">
+      <!-- Triee par date, une ligne d'annee ouvre chaque annee civile. -->
+      @if (byYear() && opensYear(table.value, index)) {
+        <tr class="year-row">
+          <td colspan="6">
+            {{ tournament.year || ("tournaments.noDate" | transloco) }}
+          </td>
+        </tr>
+      }
+      @if (!auth.signedIn()) {
+        <tr>
+          <td>
+            <span
+              class="color-dot"
+              [style.background-color]="tournament.color"
+            ></span>
+            {{ tournament.name }}
+          </td>
+          <td class="date-col">{{ tournament.date }}</td>
+          <td>{{ tournament.place || "-" }}</td>
+          <td class="num">{{ tournament.games_count }}</td>
+        </tr>
+      } @else {
+        <tr
+          class="clickable-row"
+          [title]="'tournaments.openEdit' | transloco"
+          appRowLink="/tournament/video-editing"
+          [rowLinkParams]="{ url: tournament._links?.self?.href }"
+        >
+          <td>
+            <span
+              class="color-dot"
+              [style.background-color]="tournament.color"
+            ></span>
+            <a
+              class="row-link-label"
+              routerLink="/tournament/video-editing"
+              [queryParams]="{ url: tournament._links?.self?.href }"
+              >{{ tournament.name }}</a
+            >
+          </td>
+          <td class="date-col">{{ tournament.date }}</td>
+          <td>{{ tournament.place || "-" }}</td>
+          <td class="num">{{ tournament.games_count }}</td>
+          <td><app-game-disk [storage]="storage()[tournament.pk]" /></td>
+          <td class="actions-col">
+            <a
+              pButton
+              [label]="'nav.thumbnails' | transloco"
+              size="small"
+              [outlined]="true"
+              routerLink="/tournament/games"
+              [queryParams]="{ url: tournament._links?.self?.href }"
+            ></a>
+            <button
+              pButton
+              type="button"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [rounded]="true"
+              [attr.aria-label]="'common.moreActions' | transloco"
+              [title]="'common.moreActions' | transloco"
+              (click)="
+                setMoreItems(tournament);
+                more.toggle($event);
+                $event.stopPropagation()
+              "
+            >
+              <i class="pi pi-ellipsis-v"></i>
+            </button>
+          </td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+</div>
+
+<p-menu #more [model]="moreItems" [popup]="true" appendTo="body" />
+
+<p-dialog
+  [header]="'tournaments.new' | transloco"
+  [modal]="true"
+  [visible]="createVisible()"
+  (visibleChange)="createVisible.set($event)"
+  [style]="{ width: '30rem' }"
+  [draggable]="false"
+>
+  @if (createVisible()) {
+    <app-create-tournament (tournamentCreated)="onTournamentCreated($event)" />
+  }
+</p-dialog>

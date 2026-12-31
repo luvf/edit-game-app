@@ -1,0 +1,59 @@
+<div class="page-container" [formGroup]="videoMetadataForm">
+  <section>
+    <app-miniature-builder
+      [videoMetadata]="videoMetadata"
+      formGroupName="miniatureBuilder"
+    >
+    </app-miniature-builder>
+  </section>
+  <div class="generate-actions">
+    <button
+      (click)="onGenerateClick()"
+      pButton
+      type="button"
+      [disabled]="!videoMetadata()?.source_quality"
+    >
+      {{ "miniature.generate" | transloco }}
+    </button>
+    <button
+      (click)="onResetDescription()"
+      pButton
+      type="button"
+      [outlined]="true"
+    >
+      {{ "miniature.generateDescription" | transloco }}
+    </button>
+  </div>
+
+  <section>
+    <app-meta-fields
+      formGroupName="meta_fields"
+      [linkedVideos]="linkedVideos()"
+      [targetPk]="targetPk()"
+      [addChoices]="addChoices()"
+      (targetChosen)="onTargetChosen($event)"
+      (videoUnlinked)="onVideoUnlinked($event)"
+      (videoAdded)="onVideoAdded($event)"
+    ></app-meta-fields>
+  </section>
+  <div class="page-actions">
+    <button (click)="onSave()" class="save-btn" pButton type="button">
+      {{ "common.save" | transloco }}
+    </button>
+    <button
+      *appCan="'youtube_write'"
+      (click)="onPublish()"
+      class="publish-btn"
+      pButton
+      type="button"
+      [disabled]="targetPk() === null"
+      [title]="
+        targetPk() === null
+          ? ('miniature.noLinkedVideo' | transloco)
+          : quota.hint('publish')
+      "
+    >
+      {{ "miniature.publish" | transloco }}
+    </button>
+  </div>
+</div>

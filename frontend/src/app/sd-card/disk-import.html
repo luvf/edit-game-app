@@ -1,0 +1,122 @@
+<section class="panel">
+  <header class="head">
+    <h3>{{ "diskImport.title" | transloco }}</h3>
+    <span class="hint" [innerHTML]="'diskImport.intro' | transloco"></span>
+    <span class="spacer"></span>
+    <button
+      pButton
+      type="button"
+      size="small"
+      [outlined]="true"
+      [disabled]="searching()"
+      (click)="search()"
+    >
+      {{
+        (searching() ? "diskImport.reading" : "diskImport.search") | transloco
+      }}
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="message is-error">{{ error() }}</p>
+  }
+
+  @if (found(); as takes) {
+    @if (!takes.length) {
+      <p class="hint">{{ "diskImport.none" | transloco }}</p>
+    } @else {
+      <div class="head">
+        <label class="field">
+          <span class="hint">{{ "diskImport.name" | transloco }}</span>
+          <input
+            pInputText
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+          />
+        </label>
+        <label class="field">
+          <span class="hint">{{ "sdCard.fieldOfAll" | transloco }}</span>
+          <p-inputnumber
+            [ngModel]="field()"
+            (ngModelChange)="field.set($event ?? 0)"
+            [min]="0"
+            [max]="99"
+            [inputStyle]="{ width: '4rem' }"
+          />
+        </label>
+      </div>
+      <table class="takes">
+        <thead>
+          <tr>
+            <th class="pick-col">
+              <p-checkbox
+                [binary]="true"
+                [title]="'card.checkAll' | transloco"
+                [ngModel]="chosen().size === takes.length"
+                (ngModelChange)="toggleAll($event)"
+              />
+            </th>
+            <th class="take-col">{{ "gameFiles.take" | transloco }}</th>
+            <th class="center">{{ "card.day" | transloco }}</th>
+            <th class="num">{{ "card.chapters" | transloco }}</th>
+            <th class="num">{{ "gameFiles.duration" | transloco }}</th>
+            <th class="num">{{ "gameFiles.size" | transloco }}</th>
+            <th class="center">{{ "card.field" | transloco }}</th>
+            <th>{{ "diskImport.usedBy" | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (take of takes; track take.take; let i = $index) {
+            <tr>
+              <td class="pick-col">
+                <p-checkbox
+                  [binary]="true"
+                  [ngModel]="chosen().has(i)"
+                  (ngModelChange)="toggle(i, $event)"
+                />
+              </td>
+              <td class="take-col" [title]="details(take)">{{ take.take }}</td>
+              <td class="center">
+                <p-inputnumber
+                  [ngModel]="takeDays()[i]"
+                  (ngModelChange)="setDay(i, $event)"
+                  [min]="1"
+                  [max]="9"
+                  [inputStyle]="{ width: '3.5rem', textAlign: 'center' }"
+                />
+              </td>
+              <td class="num">{{ take.files.length }}</td>
+              <td class="num">{{ clock(take.duration) }}</td>
+              <td class="num">
+                {{
+                  "files.gigabytes" | transloco: { value: gigabytes(take.size) }
+                }}
+              </td>
+              <td class="center">
+                <p-inputnumber
+                  [ngModel]="fieldOf(i)"
+                  (ngModelChange)="setField(i, $event)"
+                  [min]="0"
+                  [max]="99"
+                  [inputStyle]="{ width: '3.5rem', textAlign: 'center' }"
+                />
+              </td>
+              <td class="hint">{{ usedBy(take).join(", ") }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="head">
+        <span class="spacer"></span>
+        <button
+          pButton
+          type="button"
+          [disabled]="!chosen().size || importing()"
+          (click)="importChosen()"
+        >
+          {{ "diskImport.import" | transloco: { count: chosen().size } }}
+        </button>
+      </div>
+    }
+  }
+</section>

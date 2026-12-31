@@ -1,0 +1,129 @@
+<section class="frame-picker">
+  <div class="picker">
+    @if (!video()) {
+      <div class="notice">{{ "framePicker.noRender" | transloco }}</div>
+    } @else if (unplayable()) {
+      <div class="notice">
+        {{ "framePicker.unplayable" | transloco }}
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="requestPlayableRender()"
+        >
+          {{ "framePicker.renderPlayable" | transloco }}
+        </button>
+        @if (renderStatus(); as status) {
+          <small>{{ status }}</small>
+        }
+      </div>
+    } @else {
+      <!-- The video comes from nginx (another origin): without CORS,
+           Firefox blocks its partial reads. -->
+      <div
+        class="stage"
+        tabindex="0"
+        (keydown)="onKeydown($event)"
+        [attr.aria-label]="'framePicker.stageAria' | transloco"
+      >
+        <video
+          #videoElement
+          crossorigin="anonymous"
+          preload="auto"
+          muted
+          playsinline
+          [src]="currentUrl()"
+          (loadedmetadata)="onLoadedMetadata()"
+          (error)="onError()"
+          (timeupdate)="onTimeUpdate()"
+          (seeked)="onTimeUpdate()"
+          (play)="onPlayState()"
+          (pause)="onPlayState()"
+        ></video>
+        <canvas
+          #overlay
+          class="overlay"
+          (mousedown)="onPointerDown($event)"
+          (mousemove)="onPointerMove($event)"
+          (mouseup)="onPointerUp($event)"
+          (mouseleave)="onPointerUp($event)"
+          (wheel)="onWheel($event)"
+        ></canvas>
+      </div>
+
+      <div class="transport">
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="stepSeconds(-1)"
+        >
+          −1 s
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="stepFrames(-1)"
+        >
+          −1 {{ "framePicker.img" | transloco }}
+        </button>
+        <button pButton size="small" type="button" (click)="togglePlay()">
+          {{ (playing() ? "player.pause" : "player.play") | transloco }}
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="stepFrames(1)"
+        >
+          +1 {{ "framePicker.img" | transloco }}
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="stepSeconds(1)"
+        >
+          +1 s
+        </button>
+        <span class="time">{{ positionLabel() }} / {{ durationLabel() }}</span>
+      </div>
+
+      <p-slider
+        class="scrubber"
+        [min]="0"
+        [max]="duration() || 1"
+        [step]="1 / fps()"
+        [ariaLabel]="'framePicker.position' | transloco"
+        [ngModel]="position()"
+        (ngModelChange)="seekTo($event)"
+      />
+
+      <small class="hint">
+        {{
+          "framePicker.hint"
+            | transloco: { playing: playingQuality(), source: sourceQuality() }
+        }}
+      </small>
+    }
+  </div>
+
+  <figure class="miniature">
+    @if (miniatureSrc(); as src) {
+      <img [src]="src" [alt]="'framePicker.generated' | transloco" />
+    } @else {
+      <em>{{ "framePicker.none" | transloco }}</em>
+    }
+  </figure>
+</section>

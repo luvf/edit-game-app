@@ -1,0 +1,153 @@
+<div
+  class="timeline"
+  [class.is-empty]="durationFrames() <= 0"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+  (pointerleave)="onPointerLeave()"
+>
+  <div class="track">
+    @for (segment of segments(); track $index) {
+      <div
+        class="segment"
+        [class]="'segment is-' + segment.scorer"
+        [class.is-hovered]="hoveredIndex() === segment.index"
+        [style.left.%]="segment.left"
+        [style.width.%]="segment.width"
+        [title]="segment.title"
+        (pointerenter)="onSegmentEnter(segment.index)"
+        (pointerleave)="onSegmentLeave()"
+      ></div>
+    }
+  </div>
+
+  <!-- The places to check, on the same axis: it is the map of where to go
+       and look, and each marker takes you there. -->
+  @if (reviewTicks().length) {
+    <div class="review-track">
+      @for (tick of reviewTicks(); track $index) {
+        <button
+          type="button"
+          class="review-tick"
+          [class.is-rejected]="tick.source === 'rejected'"
+          [style.left.%]="tick.left"
+          [title]="tick.title"
+          (pointerdown)="onReviewTick(tick, $event)"
+        ></button>
+      }
+    </div>
+  }
+
+  <!-- The preview of another setting, aligned on the same axis: a lane of
+       its own rather than an overlay on the bar, so that what appears and
+       what disappears read at a glance. -->
+  @if (previewSegments().length) {
+    <div class="preview-track" [title]="'timeline.previewTitle' | transloco">
+      @for (segment of previewSegments(); track $index) {
+        <div
+          class="preview-segment"
+          [style.left.%]="segment.left"
+          [style.width.%]="segment.width"
+          [title]="segment.title"
+        ></div>
+      }
+    </div>
+  }
+
+  <!-- The curve band shares the x axis of the bar: same frame from 0 to
+       100, so an x is already a percentage. `preserveAspectRatio=none`
+       stretches the frame to the available width, which would distort the
+       stroke width: `vector-effect` keeps it in screen pixels. -->
+  @if (curveShapes().length) {
+    <svg
+      class="curves"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      @for (curve of curveShapes(); track curve.channel) {
+        @if (curve.threshold !== null) {
+          <line
+            class="threshold"
+            [class]="'threshold is-' + curve.channel"
+            x1="0"
+            x2="100"
+            [attr.y1]="thresholdY(curve.threshold)"
+            [attr.y2]="thresholdY(curve.threshold)"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        <polyline
+          [class]="'curve is-' + curve.channel"
+          [attr.points]="curve.points"
+          vector-effect="non-scaling-stroke"
+        />
+      }
+    </svg>
+  }
+
+  @for (marker of markers(); track $index) {
+    <div
+      class="marker"
+      [class]="'marker is-' + marker.type"
+      [style.left.%]="marker.left"
+      [title]="marker.title"
+    ></div>
+  }
+
+  @if (hoverFrame() !== null) {
+    <div class="hover-marker" [style.left.%]="hoverPercent()"></div>
+    <div class="hover-label" [style.left.%]="hoverPercent()">
+      {{ hoverTimecode() }}
+      @if (hoverValues(); as values) {
+        <span class="hover-values">{{ values }}</span>
+      }
+    </div>
+  }
+
+  <div class="playhead" [style.left.%]="playheadPercent()"></div>
+</div>
+
+<div class="legend">
+  <!-- By team and not by side: team 1 starts on the left and changes side
+       at each SideSwitch, so two `left` points may belong to two different
+       teams. -->
+  <span class="legend-item" [title]="'timeline.team1Title' | transloco"
+    ><i class="swatch is-team1"></i>{{ "timeline.team1" | transloco }}</span
+  >
+  <span class="legend-item" [title]="'timeline.team2Title' | transloco"
+    ><i class="swatch is-team2"></i>{{ "timeline.team2" | transloco }}</span
+  >
+  <span class="legend-item"
+    ><i class="swatch is-nopoint"></i>{{ "cuts.noPoint" | transloco }}</span
+  >
+  <span class="legend-item"
+    ><i class="swatch is-marker is-SideSwitch"></i
+    >{{ "timeline.side" | transloco }}</span
+  >
+  <span class="legend-item"
+    ><i class="swatch is-marker is-SetEnd"></i
+    >{{ "events.setEnd" | transloco }}</span
+  >
+  <span class="legend-item"
+    ><i class="swatch is-marker is-FalseStart"></i
+    >{{ "events.falseStart" | transloco }}</span
+  >
+  <span class="legend-item"
+    ><i class="swatch is-marker is-Warning"></i
+    >{{ "events.warning" | transloco }}</span
+  >
+  @if (curveShapes().length) {
+    <span class="legend-item"><i class="swatch is-curve is-in"></i>in</span>
+    <span class="legend-item"><i class="swatch is-curve is-out"></i>out</span>
+    <span class="legend-item"
+      ><i class="swatch is-curve is-inside"></i
+      >{{ "timeline.inside" | transloco }}</span
+    >
+  }
+  <span class="legend-spacer"></span>
+  <span class="legend-time"
+    >{{ timecode(currentFrame()) }} / {{ timecode(durationFrames()) }}</span
+  >
+</div>

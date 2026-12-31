@@ -1,0 +1,212 @@
+.edit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.side-panel {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  container-type: inline-size;
+  container-name: side-panel;
+}
+
+.cuts-header {
+  padding: 12px 12px 0;
+}
+
+.tab-content {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cut-add {
+  align-self: flex-start;
+}
+
+.cut-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cut-create-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cut-ml-hint {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.7;
+}
+
+.cut-xml-upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cut-xml-filename {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.cut-type {
+  width: 200px;
+}
+
+.cut-add {
+  padding: 10px 18px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.cut-tab-label {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cut-delete {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cut-delete:hover {
+  color: var(--on-danger);
+  background: var(--danger);
+}
+
+.cuts-empty {
+  margin: 0 12px 12px;
+  opacity: 0.7;
+}
+
+.cut-json-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.cut-json-file {
+  word-break: break-word;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .edit-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Side by side, the cuts panel stops at the height of the video and its
+   timeline, and scrolls beyond; stacked, it keeps its height. */
+@media (min-width: 901px) {
+  .side-panel {
+    max-height: var(--rush-panel-height, none);
+    overflow-y: auto;
+  }
+}
+
+/* The tabs do not clip what overflows: a sticky bar sticks to the panel
+   that scrolls. */
+.side-panel ::ng-deep .p-tabpanels {
+  padding: 0;
+  overflow: visible;
+}
+
+/* A block of the page: the video, the cuts panel. */
+.panel {
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.active-cut-video-title {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* The list of points is long: the player stays on screen while one goes
+   through it, otherwise a point is placed without seeing the picture. */
+.video-column {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.video-slot.is-secondary {
+  opacity: 0.95;
+}
+
+/* Next to the frame counter: where one is in the edit, and what the render
+   would show here. It is the only way to check a score without starting a
+   render. */
+.player-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.status-point {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  white-space: nowrap;
+}
+
+/* Between two points the edit jumps: the badge must go quiet. */
+.status-point.is-outside {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.status-score {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.no-rush-video {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+}
+
+.no-rush-video p {
+  margin: 0;
+  color: var(--text-muted);
+}

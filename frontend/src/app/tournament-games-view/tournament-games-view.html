@@ -1,0 +1,183 @@
+<div class="table">
+  <p-table
+    [value]="rows()"
+    sortField="name"
+    [sortOrder]="1"
+    size="small"
+    [rowHover]="true"
+  >
+    <ng-template #caption>
+      <div class="render-filter-bar">
+        <label class="field">
+          <span class="field-label">{{ "thumbs.render" | transloco }}</span>
+          <p-select
+            [options]="renderFilters()"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="renderFilter()"
+            (ngModelChange)="onRenderFilter($event)"
+            styleClass="render-filter"
+          />
+        </label>
+        <span class="render-filter-count">
+          {{
+            "thumbs.count"
+              | transloco: { shown: rows().length, total: videos().length }
+          }}
+          @if (hiddenCount()) {
+            · {{ "thumbs.hidden" | transloco: { count: hiddenCount() } }}
+          }
+        </span>
+        @if (youtubeUpdating()) {
+          <span class="render-filter-count">
+            <i class="pi pi-spin pi-spinner"></i>
+            {{ "thumbs.readingChannel" | transloco }}
+          </span>
+        }
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th>{{ "thumbs.thumbnail" | transloco }}</th>
+        <th pSortableColumn="name">
+          {{ "tournaments.name" | transloco }} <p-sortIcon field="name" />
+        </th>
+        <th pSortableColumn="teamsLabel" class="teams-header">
+          {{ "thumbs.teams" | transloco }} <p-sortIcon field="teamsLabel" />
+        </th>
+        <!-- Le rendu dont l'image est tiree : sans lui, pas d'image a choisir. -->
+        <th
+          pSortableColumn="renderRank"
+          [title]="'thumbs.rendersTitle' | transloco"
+        >
+          {{ "gameFiles.renders" | transloco }}
+          <p-sortIcon field="renderRank" />
+        </th>
+        <th pSortableColumn="statusLabel">
+          YouTube <p-sortIcon field="statusLabel" />
+        </th>
+        <th>{{ "thumbs.description" | transloco }}</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-video>
+      <tr
+        class="clickable-row"
+        appRowLink="/game"
+        [rowLinkParams]="{ url: video._links?.self?.href }"
+      >
+        <td class="miniature-cell">
+          <img
+            [src]="video.miniature_url"
+            loading="lazy"
+            [alt]="'thumbs.thumbnailOf' | transloco: { name: video.name }"
+            class="miniature"
+          />
+        </td>
+        <td>
+          @if (video.game_name) {
+            <div class="game-name">{{ video.game_name }}</div>
+          }
+          <a
+            class="video-name row-link-label"
+            routerLink="/game"
+            [queryParams]="{ url: video._links?.self?.href }"
+            >{{ video.video_name || video.name }}</a
+          >
+        </td>
+        <td class="teams">
+          <div>{{ video.team1Name }}</div>
+          <div class="versus">{{ "thumbs.vs" | transloco }}</div>
+          <div>{{ video.team2Name }}</div>
+        </td>
+        <td><app-game-renders [renders]="video.renders" /></td>
+        <td class="yt-status">
+          @if (video.ytCount > 1) {
+            <div
+              class="yt-duplicate"
+              (click)="$event.stopPropagation()"
+              [title]="'thumbs.duplicateTitle' | transloco"
+            >
+              <i class="pi pi-exclamation-triangle"></i>
+              {{ "thumbs.videos" | transloco: { count: video.ytCount } }}
+              <p-select
+                [options]="video.ytOptions"
+                optionLabel="label"
+                optionValue="value"
+                size="small"
+                appendTo="body"
+                styleClass="yt-target-select"
+                [ngModel]="video.yt_target"
+                (ngModelChange)="onTarget(video, $event)"
+              />
+            </div>
+          }
+          @if (video.ytStatus; as status) {
+            <div
+              [class.yt-status--missing]="status.missing"
+              [title]="status.missing ? ('yt.missingTitle' | transloco) : ''"
+            >
+              {{ status.label | transloco }}
+            </div>
+            @if (status.date) {
+              <div
+                class="yt-status__date"
+                [class.yt-status__date--overdue]="status.overdue"
+                [title]="
+                  (status.overdue ? 'yt.overdueTitle' : 'yt.scheduledTitle')
+                    | transloco
+                "
+              >
+                {{ status.date | appDate: "dayMonthTime" }}
+              </div>
+            }
+          }
+        </td>
+        <td>
+          <div
+            class="description"
+            (mouseenter)="showDescription($event, video.description)"
+            (mouseleave)="hideDescription()"
+          >
+            {{ video.description }}
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="empty">
+          {{ "thumbs.noneWithFilter" | transloco }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<!-- The whole description, on hover of its excerpt. -->
+<p-popover #descriptionCard styleClass="description-card" appendTo="body">
+  @if (hovered(); as parts) {
+    <div class="description-card__body">
+      @for (line of parts.lines; track $index; let first = $first) {
+        <div [class.description-card__title]="first">{{ line }}</div>
+      }
+      @if (parts.links.length) {
+        <div class="description-card__links">
+          @for (link of parts.links; track link) {
+            <div>{{ link }}</div>
+          }
+        </div>
+      }
+      @if (parts.chapters.length) {
+        <div class="description-card__chapters">
+          @for (chapter of parts.chapters; track $index) {
+            <span class="description-card__time">{{ chapter.time }}</span>
+            <span>{{ chapter.label }}</span>
+          }
+        </div>
+      }
+    </div>
+  }
+</p-popover>

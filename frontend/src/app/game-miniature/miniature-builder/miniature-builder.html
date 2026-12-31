@@ -1,0 +1,108 @@
+<div [formGroup]="miniatureBuilderForm">
+  <section class="teams-row">
+    <div class="team-cell">
+      <app-team-select
+        [teams]="teams_logos()"
+        formControlName="team1"
+        [label]="'games.team1' | transloco"
+      >
+        <app-team-create
+          teamSuffix
+          (created)="onTeamCreated('team1', $event)"
+        ></app-team-create>
+      </app-team-select>
+    </div>
+
+    <button
+      pButton
+      [outlined]="true"
+      severity="secondary"
+      type="button"
+      class="swap-teams"
+      [title]="'gameEdit.swapTeams' | transloco"
+      [attr.aria-label]="'gameEdit.swapTeams' | transloco"
+      (click)="onSwapTeams()"
+    >
+      ⇄
+    </button>
+
+    <div class="team-cell">
+      <app-team-select
+        [teams]="teams_logos()"
+        formControlName="team2"
+        [label]="'games.team2' | transloco"
+      >
+        <app-team-create
+          teamSuffix
+          (created)="onTeamCreated('team2', $event)"
+        ></app-team-create>
+      </app-team-select>
+    </div>
+  </section>
+
+  <app-frame-picker
+    [video]="renderVideo()"
+    [sourceQuality]="videoMetadata()?.source_quality ?? null"
+    [seconds]="videoMetadata()?.time_seconds ?? null"
+    [fraction]="videoMetadata()?.time_code ?? 0"
+    [miniatureUrl]="videoMetadata()?._links?.['miniature_image']?.href ?? null"
+    [xOffset]="viewportValue('miniature_x_offset', 0)"
+    [yOffset]="viewportValue('miniature_y_offset', 0)"
+    [zoom]="viewportValue('miniature_zoom', 1)"
+    (secondsChange)="miniatureBuilderForm.get('timeSeconds')?.setValue($event)"
+    (xOffsetChange)="setViewport('miniature_x_offset', $event)"
+    (yOffsetChange)="setViewport('miniature_y_offset', $event)"
+    (zoomChange)="setViewport('miniature_zoom', $event)"
+  ></app-frame-picker>
+
+  <!-- Fine framing, besides the mouse on the video. -->
+  <div class="triple-sliders" formGroupName="viewport">
+    <div class="slider-item">
+      <label for="miniature_x_offset"
+        >{{ "miniature.xOffset" | transloco }}
+        <span class="value">{{
+          viewportValue("miniature_x_offset", 0) | appNumber: "1.3-3"
+        }}</span>
+      </label>
+      <p-slider
+        id="miniature_x_offset"
+        formControlName="miniature_x_offset"
+        [min]="0"
+        [max]="1"
+        [step]="0.001"
+      />
+    </div>
+
+    <div class="slider-item">
+      <label for="miniature_y_offset"
+        >{{ "miniature.yOffset" | transloco }}
+        <span class="value">{{
+          viewportValue("miniature_y_offset", 0) | appNumber: "1.3-3"
+        }}</span>
+      </label>
+      <p-slider
+        id="miniature_y_offset"
+        formControlName="miniature_y_offset"
+        [min]="0"
+        [max]="1"
+        [step]="0.001"
+      />
+    </div>
+
+    <div class="slider-item">
+      <label for="miniature_zoom"
+        >{{ "miniature.zoom" | transloco }}
+        <span class="value"
+          >{{ viewportValue("miniature_zoom", 1) | appNumber: "1.1-1" }} x</span
+        >
+      </label>
+      <p-slider
+        id="miniature_zoom"
+        formControlName="miniature_zoom"
+        [min]="1"
+        [max]="5"
+        [step]="0.01"
+      />
+    </div>
+  </div>
+</div>

@@ -1,0 +1,117 @@
+.games-container {
+  /* Full width: the table scrolls over the whole page, its bar at the edge
+     of the window; its content and the filters stay centred. */
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 12px 0 16px;
+  /* The table scrolls under its filters, its header stays. */
+  height: calc(100vh - 52px);
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.proxy-quality {
+  width: 170px;
+}
+
+.filter-text {
+  width: 180px;
+}
+
+.filter-wide {
+  width: 190px;
+}
+
+.filter-select {
+  width: 112px;
+}
+
+.summary {
+  font-size: var(--text-sm);
+  color: var(--p-text-muted-color);
+  padding-bottom: 8px;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.select-cell {
+  width: 48px;
+  text-align: center;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.center {
+  text-align: center;
+}
+
+.empty-state {
+  padding: 16px;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+/* Etat d'une game en icone discrete : present en vert, absent en gris. */
+.state-icon {
+  font-size: 16px;
+  vertical-align: middle;
+}
+
+.state-icon.ok {
+  color: var(--ok);
+}
+
+.state-icon.none {
+  color: var(--p-text-muted-color);
+}
+
+/* A row on a single height: the table only builds the visible rows, and
+   places them assuming they all have ROW_HEIGHT. Too long a text is cut,
+   whole on hover. */
+.clip {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clip--tournament {
+  max-width: 12rem;
+}
+
+.clip--name {
+  max-width: 16rem;
+}
+
+.clip--team {
+  max-width: 10rem;
+}
+
+.clip--cond {
+  max-width: 7rem;
+}
+
+.games-container > :not(p-table) {
+  width: calc(100% - 32px);
+  max-width: calc(var(--page-max-width) - 32px);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+:host ::ng-deep .games-container .p-datatable-table {
+  width: min(calc(100% - 32px), calc(var(--page-max-width) - 32px));
+  margin: 0 auto;
+}

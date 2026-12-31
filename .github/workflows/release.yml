@@ -1,0 +1,66 @@
+# A release: on a tag `vX.Y.Z`, build the image, run the smoke test on that very
+# image, and only then publish it to the registry of the repository's owner
+# (ghcr.io/<owner>/edit-game-app). It holds no model. The compose file and the notes go to the GitHub release, so
+# that whoever deploys needs nothing but the image and those files.
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# Tag a commit whose CI is green: this workflow runs the smoke test, not the
+# unit tests.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write # the GitHub release
+  packages: write # the image
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      # The image is 9 GB and building it takes about twice that: a runner has
+      # 14 GB free, so drop what the job does not use.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker image prune -af
+          df -h /
+
+      - name: Name the image
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "REMOTE=ghcr.io/$owner/edit-game-app:$version" >> "$GITHUB_ENV"
+          # Read by the Dockerfile as labels: they link the package to this
+          # repository. Its visibility is set apart, in the package's settings.
+          echo "IMAGE_SOURCE=https://github.com/$GITHUB_REPOSITORY" >> "$GITHUB_ENV"
+          echo "IMAGE_VERSION=$version" >> "$GITHUB_ENV"
+
+      # Builds `edit-game` (docker-compose.yml) and runs every kind of job in it.
+      - run: docker/smoke.sh cpu
+
+      - name: Publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag edit-game "$REMOTE"
+          docker push "$REMOTE"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # GitHub drops the leading dot of an attached file (".env.example" would
+          # become "default.env.example"): attach a copy without it.
+          cp .env.example env.example
+          gh release create "$GITHUB_REF_NAME" docker-compose.yml env.example DEPLOYMENT.md \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Image: \`$REMOTE\`. Set \`IMAGE=$REMOTE\` in \`.env\` and follow DEPLOYMENT.md (\"Installing a release\")."

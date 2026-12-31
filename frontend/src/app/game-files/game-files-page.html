@@ -1,0 +1,222 @@
+<div class="game-files-page">
+  @if (game(); as game) {
+    @if (message(); as note) {
+      <p class="message" [class.is-error]="note.error">{{ note.text }}</p>
+    }
+
+    <!-- The sources: what the archive, the proxy and the renders read. -->
+    <section class="panel">
+      <header>
+        <h2>{{ "gameFiles.sourcesTitle" | transloco }}</h2>
+        <p class="hint">{{ "gameFiles.sourcesHint" | transloco }}</p>
+      </header>
+
+      <ol class="sources">
+        @for (name of sourcesDraft(); track name; let i = $index) {
+          <li>
+            <span class="source-index">{{ i + 1 }}</span>
+            <span class="source-name">{{ name }}</span>
+            <button
+              pButton
+              type="button"
+              size="small"
+              [text]="true"
+              icon="pi pi-arrow-up"
+              [attr.aria-label]="'common.moveUp' | transloco"
+              [disabled]="i === 0"
+              (click)="move(i, -1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              size="small"
+              [text]="true"
+              icon="pi pi-arrow-down"
+              [attr.aria-label]="'common.moveDown' | transloco"
+              [disabled]="i === sourcesDraft().length - 1"
+              (click)="move(i, 1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              size="small"
+              [text]="true"
+              severity="danger"
+              *appCan="'delete_content'"
+              (click)="remove(name)"
+            >
+              {{ "common.remove" | transloco }}
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">{{ "gameFiles.noSource" | transloco }}</li>
+        }
+      </ol>
+
+      <div class="sources-add">
+        <p-select
+          class="add-select"
+          [options]="addable()"
+          [filter]="true"
+          [placeholder]="'gameFiles.addFromFolder' | transloco"
+          [ngModel]="toAdd()"
+          (ngModelChange)="toAdd.set($event)"
+        />
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="!toAdd()"
+          (click)="addExisting()"
+        >
+          {{ "common.add" | transloco }}
+        </button>
+      </div>
+
+      <app-rush-upload
+        [tournamentUrl]="tournamentUrl()"
+        (uploaded)="onUploaded($event)"
+      />
+
+      <div class="sources-actions">
+        <button
+          pButton
+          type="button"
+          [text]="true"
+          [disabled]="!sourcesChanged() || busy()"
+          (click)="resetSources()"
+        >
+          {{ "common.discardChanges" | transloco }}
+        </button>
+        <button
+          pButton
+          type="button"
+          [disabled]="!sourcesChanged() || !sourcesDraft().length || busy()"
+          (click)="saveSources()"
+        >
+          {{ "gameFiles.saveSources" | transloco }}
+        </button>
+      </div>
+    </section>
+
+    <!-- The files on disk, by kind. -->
+    @if (files(); as files) {
+      @if (files.pending_job) {
+        <p class="message">{{ "gameFiles.pendingJob" | transloco }}</p>
+      }
+      @for (section of sections; track section.key) {
+        <section class="panel">
+          <header>
+            <h2>
+              <span class="swatch" [style.background]="section.color"></span>
+              {{ section.title | transloco }}
+              <span class="total">{{
+                "files.gigabytes"
+                  | transloco
+                    : { value: gigabytes(sectionBytes(files[section.key])) }
+              }}</span>
+            </h2>
+            <p class="hint">{{ section.hint | transloco }}</p>
+          </header>
+          <p-table [value]="files[section.key]" size="small" dataKey="id">
+            <ng-template #header>
+              <tr>
+                <th>{{ "gameFiles.file" | transloco }}</th>
+                @if (section.key === "renders") {
+                  <th>Cut</th>
+                }
+                @if (section.key !== "rushes") {
+                  <th>{{ "gameFiles.quality" | transloco }}</th>
+                } @else {
+                  <th class="num">{{ "gameFiles.duration" | transloco }}</th>
+                  <th [title]="'gameFiles.takeTitle' | transloco">
+                    {{ "gameFiles.take" | transloco }}
+                  </th>
+                }
+                <th class="num">{{ "gameFiles.size" | transloco }}</th>
+                <th>{{ "gameFiles.disk" | transloco }}</th>
+                <th class="actions"></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-file>
+              <tr [class.absent]="!file.on_disk">
+                <td class="file-name" [title]="file.path">
+                  @if (file.url) {
+                    <a [href]="file.url" target="_blank" rel="noopener">{{
+                      file.name
+                    }}</a>
+                  } @else {
+                    {{ file.name || ("gameFiles.noPath" | transloco) }}
+                  }
+                </td>
+                @if (section.key === "renders") {
+                  <td>{{ file.cut }}</td>
+                }
+                @if (section.key !== "rushes") {
+                  <td>{{ file.quality }}</td>
+                } @else {
+                  <td class="num">
+                    {{ file.duration ? minutes(file.duration) : "—" }}
+                  </td>
+                  <td>{{ cameraTime(file.recorded_at) }}</td>
+                }
+                <td class="num">
+                  {{
+                    file.size === null
+                      ? "—"
+                      : ("files.gigabytes"
+                        | transloco: { value: gigabytes(file.size) })
+                  }}
+                </td>
+                <td [title]="file.upload_error || ''">
+                  {{ diskState(file) | transloco }}
+                </td>
+                <td class="actions">
+                  @if (file.upload === "failed") {
+                    <button
+                      pButton
+                      type="button"
+                      size="small"
+                      [text]="true"
+                      [disabled]="busy()"
+                      (click)="retryTransfer(file)"
+                    >
+                      {{ "gameFiles.retryCopy" | transloco }}
+                    </button>
+                  }
+                  <span [pTooltip]="file.blocked" tooltipPosition="left">
+                    <button
+                      pButton
+                      type="button"
+                      size="small"
+                      severity="danger"
+                      [outlined]="true"
+                      [disabled]="!!file.blocked || busy()"
+                      *appCan="'delete_content'"
+                      (click)="askDelete(file)"
+                    >
+                      {{ "common.delete" | transloco }}
+                    </button>
+                  </span>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="empty">
+                  {{ "gameFiles.noFile" | transloco }}
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </section>
+      }
+    } @else {
+      <p class="loading">{{ "gameFiles.loadingFiles" | transloco }}</p>
+    }
+
+    <p-confirmdialog [style]="{ width: '32rem' }" styleClass="keep-lines" />
+  } @else {
+    <p class="loading">{{ "common.loading" | transloco }}</p>
+  }
+</div>

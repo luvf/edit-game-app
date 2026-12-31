@@ -1,0 +1,669 @@
+.cut-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cut-render-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.save-status {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.save-status.is-error {
+  color: var(--error);
+}
+
+.cut-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.cut-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.cut-queue-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.cut-queue-label.is-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cut-queue-label select {
+  padding: 4px 6px;
+}
+
+.cut-valid {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--danger);
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.cut-valid.is-valid {
+  background: var(--success);
+}
+
+.cut-valid.is-invalid {
+  background: var(--danger);
+}
+
+.cut-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The add buttons stay at the top of the panel when the list scrolls: a
+   point is added where one is looking, without scrolling back up for it. The
+   background, the card's, hides the rows passing under it. */
+.list-header {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 8px;
+  background: var(--surface-1);
+}
+
+.list-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.form-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.form-row:hover {
+  background: var(--surface-1);
+}
+
+/* A point already given a side is done: it fades a little, and turns sharp
+   again as soon as one comes near it. */
+.form-row.is-scored {
+  background: var(--surface-2);
+  opacity: 0.7;
+}
+
+.form-row.is-scored:hover,
+.form-row.is-scored.is-hovered,
+.form-row.is-scored.is-current {
+  opacity: 1;
+}
+
+/* Hover coming from here or from the matching segment in the timeline. */
+.form-row.is-hovered {
+  background: var(--highlight);
+  box-shadow: inset 3px 0 0 var(--info);
+}
+
+/* The point under the playhead, or the nearest one. Declared after the
+   hover: it is the one that stays visible when both fall together. */
+.form-row.is-current {
+  background: var(--warn-container);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.form-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  flex: 0 0 auto;
+  width: fit-content;
+}
+
+.label-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 110px;
+  margin-right: 0;
+}
+
+.timecode {
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
+
+.duration-between {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  opacity: 0.85;
+  padding: 0 8px;
+  margin: 0 8px 2px;
+  min-width: 68px;
+  text-align: center;
+}
+
+.duration-between.invalid {
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+
+.form-row input,
+.form-row select {
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.form-row input.invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px rgba(198, 40, 40, 0.3);
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 140px;
+  margin-right: 0;
+}
+
+.input-row input {
+  flex: 1 1 auto;
+}
+
+.frame-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.frame-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--danger);
+}
+
+/* Same treatment as the in-out duration: it is the same kind of information. */
+.gap-to-next {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 6px;
+  padding-left: 8px;
+  min-width: 82px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+/* A negative gap means the next point starts before this one ends: the
+   same fault the `out` input flags. */
+.gap-to-next.invalid {
+  color: var(--error);
+  opacity: 1;
+  font-weight: 600;
+}
+
+.gap-none {
+  opacity: 0.4;
+}
+
+.row-delete {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  /* Stuck to the right whatever the width of the row. */
+  margin-left: auto;
+  margin-bottom: 3px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--border-strong);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.form-row:hover .row-delete {
+  color: var(--text-muted);
+}
+
+.row-delete:hover {
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+/* --- Selecteur de point, trois positions -------------------------------- */
+
+.point-switch {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 78px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.point-switch-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 3);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.2);
+  transition:
+    transform 140ms ease,
+    background-color 140ms ease;
+}
+
+/* Green on the left, red on the right: the two sides must be told apart at
+   a glance in a list of points, which a pale blue and amber did not do on
+   the light background of the application. */
+.point-switch[data-position="0"] .point-switch-thumb {
+  background: var(--ok-container);
+}
+
+.point-switch[data-position="1"] .point-switch-thumb {
+  transform: translateX(100%);
+}
+
+.point-switch[data-position="2"] .point-switch-thumb {
+  transform: translateX(200%);
+  background: var(--error-container);
+}
+
+.form-row label.point-switch-option {
+  position: relative;
+  z-index: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  gap: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.point-switch-option.is-active {
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* The letter carries its side's colour, active or not: it is what one
+   reads, and the inactive option stays readable thanks to its opacity. */
+.point-switch-option.is-left {
+  color: var(--ok);
+}
+
+.point-switch-option.is-right {
+  color: var(--error);
+}
+
+.point-switch-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.point-switch-option:focus-within {
+  outline: 2px solid var(--info);
+  outline-offset: 1px;
+}
+
+.form-row input[type="number"] {
+  max-width: 90px;
+}
+
+.form-row select {
+  max-width: 120px;
+}
+
+.cut-error {
+  color: var(--error);
+}
+
+.cut-empty {
+  opacity: 0.65;
+}
+
+/* An event has a point's background: only the current point stands out. It
+   is recognised by its diamond and its label. */
+
+.row-kind {
+  flex: 0 0 auto;
+  width: 14px;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.45;
+}
+
+.event-label {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.form-row.is-event label {
+  text-transform: uppercase;
+}
+
+.form-row.is-event label.wide {
+  flex: 1 1 auto;
+  min-width: 80px;
+}
+
+.form-row.is-event label.wide input {
+  width: 100%;
+  text-transform: none;
+}
+
+.form-row.is-event label.narrow input {
+  width: 64px;
+}
+
+/* The score is not stored: it follows from the points and events above, so
+   it is read but not edited. */
+.row-score {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.form-row.is-event .row-delete,
+.form-row.is-event .row-kind {
+  opacity: 0.6;
+}
+
+.form-row.is-event:hover .row-delete {
+  opacity: 1;
+}
+
+/* The model's thresholds. Folded by default: they are only opened when the
+   proposal misses, and never on a cut edited by hand. */
+.cut-decode {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid
+    light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.cut-decode > summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.cut-decode-badge {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--primary);
+  font-size: 12px;
+}
+
+.cut-decode-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cut-decode-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 3.5rem;
+  align-items: center;
+  gap: 8px;
+}
+
+.cut-decode-row input[type="range"] {
+  width: 100%;
+}
+
+.cut-decode-row output {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  text-align: right;
+}
+
+.cut-decode-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cut-decode-hint {
+  margin: 2px 0 0;
+  max-width: 60ch;
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.7;
+}
+
+.cut-decode-warn {
+  display: block;
+  margin-top: 4px;
+  color: var(--warn);
+  opacity: 1;
+}
+
+.cut-decode-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* The places to check. Folded by default like the thresholds: it is opened
+   when in doubt, not each time a cut is opened. */
+.cut-review {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid
+    light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.cut-review > summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.cut-review-count {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(180, 83, 9, 0.14);
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.cut-review-list {
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cut-review-row {
+  display: grid;
+  grid-template-columns: 7.5rem 9rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cut-review-row:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.cut-review-tc {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+}
+
+.cut-review-kind {
+  color: var(--warn);
+}
+
+/* A rejected candidate is not a doubt about the rendered edit: it says the
+   model nearly proposed something here. */
+.cut-review-row.is-rejected .cut-review-kind {
+  color: var(--text-muted);
+}
+
+.cut-review-detail {
+  opacity: 0.75;
+}
+
+/* The model's opinion on the winning side, right of the selector: same
+   shape, grey and inert, so that it reads as a suggestion and not as a
+   recorded value. The field on the left stays the only one that counts. */
+/* Greyed out, but a double-click takes it into the selector next to it. */
+.point-switch.is-suggestion {
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.55;
+  border-style: dashed;
+  background: var(--surface-1);
+  width: 66px;
+}
+
+.point-switch.is-suggestion .point-switch-thumb {
+  background: var(--surface-3);
+  box-shadow: none;
+}
+
+.point-switch.is-suggestion .point-switch-option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--border-strong);
+}
+
+.point-switch.is-suggestion .point-switch-option.is-active {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* Without a suggestion, the room stays taken: the rows keep their columns
+   aligned, whether a point has an opinion from the model or not. */
+.point-switch-placeholder {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 5px;
+  width: 66px;
+  height: 26px;
+}
+
+.point-switch.is-suggestion:hover,
+.point-switch.is-suggestion:focus-visible {
+  opacity: 0.85;
+}

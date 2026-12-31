@@ -1,0 +1,254 @@
+<section class="panel">
+  <header class="head">
+    <h3>{{ card().name || ("card.unnamed" | transloco) }}</h3>
+    @if (card().source === "disk") {
+      <span class="source" [title]="'card.fromDiskTitle' | transloco">{{
+        "card.fromDisk" | transloco
+      }}</span>
+    }
+    <code class="hint">{{ where() }}</code>
+    <span class="hint">
+      {{
+        "card.filesOnServer"
+          | transloco
+            : { done: allFiles().length - missing(), total: allFiles().length }
+      }}
+    </span>
+    <span class="spacer"></span>
+    @if (notHere()) {
+      <button
+        pButton
+        type="button"
+        size="small"
+        [outlined]="true"
+        [title]="'card.pickFolderTitle' | transloco"
+        (click)="picker.click()"
+      >
+        {{ "card.pickFolder" | transloco }}
+      </button>
+      <input
+        #picker
+        type="file"
+        hidden
+        multiple
+        webkitdirectory
+        (change)="onPicked(picker)"
+      />
+    }
+    @if (missing()) {
+      <label class="lrv-toggle hint" [title]="'card.withLrvTitle' | transloco">
+        <p-checkbox
+          [binary]="true"
+          size="small"
+          [ngModel]="withLrv()"
+          (ngModelChange)="withLrv.set($event)"
+        />
+        {{ "card.withLrv" | transloco }}
+      </label>
+      <button
+        pButton
+        type="button"
+        size="small"
+        [disabled]="!toSend()"
+        (click)="send()"
+      >
+        {{ "card.send" | transloco: { count: toSend() } }}
+      </button>
+    }
+    <button
+      pButton
+      type="button"
+      size="small"
+      [text]="true"
+      [title]="'card.analyseTitle' | transloco"
+      (click)="analyse.emit(card())"
+    >
+      {{ "card.analyse" | transloco }}
+    </button>
+    <p-select
+      size="small"
+      [options]="proxyChoices()"
+      optionLabel="label"
+      optionValue="value"
+      [title]="'card.proxyTitle' | transloco"
+      appendTo="body"
+      [ngModel]="card().proxy_preset"
+      (ngModelChange)="setProxy($event)"
+    />
+    <a
+      pButton
+      size="small"
+      [text]="true"
+      routerLink="/tournament/sd-card/validate"
+      [queryParams]="{ card: card().pk, url: tournamentUrl() }"
+      >{{ "card.validateGames" | transloco }}</a
+    >
+    @if (deleting()) {
+      <button
+        pButton
+        type="button"
+        size="small"
+        severity="danger"
+        [title]="'card.confirmDeleteTitle' | transloco"
+        (click)="remove()"
+      >
+        {{ "card.confirmDelete" | transloco }}
+      </button>
+      <button
+        pButton
+        type="button"
+        size="small"
+        [text]="true"
+        (click)="deleting.set(false)"
+      >
+        {{ "common.cancel" | transloco }}
+      </button>
+    } @else {
+      <button
+        pButton
+        type="button"
+        size="small"
+        severity="danger"
+        [text]="true"
+        [title]="'card.deleteTitle' | transloco"
+        [attr.aria-label]="'card.delete' | transloco"
+        (click)="remove()"
+      >
+        <i class="pi pi-trash"></i>
+      </button>
+    }
+  </header>
+
+  @if (error()) {
+    <p class="message is-error">{{ error() }}</p>
+  }
+
+  <table class="takes">
+    <thead>
+      <tr>
+        <th class="pick-col">
+          <p-checkbox
+            [binary]="true"
+            [title]="'card.checkAll' | transloco"
+            [ngModel]="allSelected(allFiles())"
+            (ngModelChange)="select(allFiles(), $event)"
+          />
+        </th>
+        <th class="take-col">{{ "gameFiles.take" | transloco }}</th>
+        <th class="center">{{ "card.day" | transloco }}</th>
+        <th class="num">{{ "card.chapters" | transloco }}</th>
+        <th class="num">{{ "gameFiles.duration" | transloco }}</th>
+        <th class="center">{{ "card.field" | transloco }}</th>
+        <th class="files-col">{{ "nav.files" | transloco }}</th>
+        <th class="games-col">{{ "nav.analysis" | transloco }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (take of card().takes; track take.pk) {
+        <tr>
+          <td class="pick-col">
+            <p-checkbox
+              [binary]="true"
+              [title]="'card.checkTake' | transloco"
+              [ngModel]="allSelected(take.files)"
+              (ngModelChange)="select(take.files, $event)"
+            />
+          </td>
+          <td class="take-col">
+            <button
+              type="button"
+              class="toggle"
+              [attr.aria-expanded]="expanded().has(take.pk)"
+              [title]="'card.showTakeFiles' | transloco"
+              (click)="toggleTake(take)"
+            >
+              <i
+                [class]="
+                  expanded().has(take.pk)
+                    ? 'pi pi-chevron-down'
+                    : 'pi pi-chevron-right'
+                "
+              ></i>
+              {{ take.take }}
+            </button>
+          </td>
+          <td class="center">{{ take.day_number || "?" }}</td>
+          <td class="num">{{ take.files.length }}</td>
+          <td class="num">{{ clock(take.duration) }}</td>
+          <td class="center">
+            {{ take.field_number ?? card().field_number }}
+          </td>
+          <td class="files-col hint">
+            {{ takeSummary(take) }}
+            @if (takeProgress(take); as progress) {
+              <p-progressbar
+                class="bar"
+                [value]="progress"
+                [showValue]="false"
+              />
+            }
+          </td>
+          <td
+            class="games-col"
+            [class.is-error]="take.analysis?.status === 'failed'"
+          >
+            {{ analysisLabels()[take.pk] | msg }}
+            @for (game of take.proposals; track game.pk) {
+              <span class="proposal">
+                {{ clock(game.start) }} → {{ clock(game.end) }}
+              </span>
+            }
+          </td>
+        </tr>
+        @if (expanded().has(take.pk)) {
+          @for (name of take.files; track name; let i = $index) {
+            <tr class="file-row">
+              <td class="pick-col">
+                <p-checkbox
+                  [binary]="true"
+                  [disabled]="!sendable(name)"
+                  [ngModel]="selected().has(name)"
+                  (ngModelChange)="select([name], $event)"
+                />
+              </td>
+              <td colspan="3" class="file-name">
+                <i class="pi pi-file"></i> {{ name }}
+                @if (!local(name) && state(name).tone !== "ok") {
+                  <span class="hint">
+                    · {{ "card.notOnThisPc" | transloco }}</span
+                  >
+                }
+              </td>
+              <td class="num">{{ clock(take.durations[i] ?? 0) }}</td>
+              <td></td>
+              <td colspan="2">
+                @let current = state(name);
+                <span class="file-state" [class]="'tone-' + current.tone">{{
+                  current | msg
+                }}</span>
+                @let light = lightOf(name);
+                @if (light && (local(light) || state(light).tone !== "todo")) {
+                  @let lightState = state(light);
+                  <span
+                    class="file-state hint"
+                    [class]="'tone-' + lightState.tone"
+                    [title]="light"
+                  >
+                    · .LRV {{ lightState | msg }}</span
+                  >
+                }
+                @if (current.percent !== undefined) {
+                  <p-progressbar
+                    class="bar"
+                    [value]="current.percent"
+                    [showValue]="false"
+                  />
+                }
+              </td>
+            </tr>
+          }
+        }
+      }
+    </tbody>
+  </table>
+</section>

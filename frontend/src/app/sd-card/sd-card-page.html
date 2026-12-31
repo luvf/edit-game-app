@@ -1,0 +1,343 @@
+<div class="sd-card-page">
+  @if (tournament(); as tournament) {
+    @if (message(); as note) {
+      <p class="message" [class.is-error]="note.error">{{ note.text }}</p>
+    }
+
+    <section class="panel">
+      <header>
+        <h2>{{ "sdCard.title" | transloco }}</h2>
+        <p class="hint" [innerHTML]="'sdCard.intro' | transloco"></p>
+      </header>
+      <div class="pick">
+        <button
+          pButton
+          type="button"
+          [outlined]="true"
+          [disabled]="sending() || !!reading()"
+          (click)="folder.click()"
+        >
+          {{ "card.pickFolder" | transloco }}
+        </button>
+        <input
+          #folder
+          type="file"
+          hidden
+          multiple
+          webkitdirectory
+          (change)="onPicked(folder)"
+        />
+        @if (reading(); as progress) {
+          <span>{{
+            "sdCard.readingIndex"
+              | transloco: { done: progress.done, total: progress.total }
+          }}</span>
+        } @else if (takes().length) {
+          <span>
+            {{
+              "sdCard.totals"
+                | transloco
+                  : {
+                      takes: takes().length,
+                      files: totals().files,
+                      size: gigabytes(totals().size),
+                      duration: clock(totals().duration),
+                    }
+            }}
+            @if (skipped()) {
+              {{ "sdCard.skipped" | transloco: { count: skipped() } }}
+            }
+          </span>
+        }
+      </div>
+    </section>
+
+    @if (takes().length) {
+      <section class="panel">
+        <header>
+          <h2>{{ "sdCard.theCard" | transloco }}</h2>
+        </header>
+        <div class="settings">
+          <label class="field">
+            <span class="field-label"
+              >{{ "sdCard.cardName" | transloco }}
+              <i
+                class="pi pi-question-circle help"
+                [title]="
+                  folderOf(name())
+                    ? ('sdCard.cardNameFolder'
+                      | transloco: { folder: folderOf(name()) })
+                    : ('sdCard.cardNameNone' | transloco)
+                "
+              ></i
+            ></span>
+            <input
+              pInputText
+              [placeholder]="'common.optional' | transloco"
+              [ngModel]="name()"
+              (ngModelChange)="setName($event)"
+              [disabled]="!!sentCard()"
+            />
+          </label>
+          <label class="field">
+            <span class="field-label">{{
+              "sdCard.fieldOfAll" | transloco
+            }}</span>
+            <p-inputnumber
+              [ngModel]="field()"
+              (ngModelChange)="setCardField($event ?? 0)"
+              [min]="0"
+              [max]="99"
+              [inputStyle]="{ width: '5rem' }"
+              [disabled]="!!sentCard()"
+            />
+          </label>
+          <label class="field">
+            <span class="field-label">{{
+              "sdCard.readMethod" | transloco
+            }}</span>
+            <p-select
+              [options]="readMethods()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="readMethod()"
+              (ngModelChange)="setReadMethod($event)"
+              [disabled]="!!sentCard()"
+            />
+          </label>
+        </div>
+        <table class="takes">
+          <thead>
+            <tr>
+              <th class="pick-col">
+                <p-checkbox
+                  [binary]="true"
+                  [title]="'card.checkAll' | transloco"
+                  [ngModel]="allSelected(pickedFiles())"
+                  (ngModelChange)="select(pickedFiles(), $event)"
+                />
+              </th>
+              <th class="take-col">{{ "gameFiles.take" | transloco }}</th>
+              <th class="clock-col">{{ "sdCard.cameraTime" | transloco }}</th>
+              <th class="center">
+                {{ "card.day" | transloco }}
+                <i
+                  class="pi pi-question-circle help"
+                  [title]="
+                    ('sdCard.dayHelp' | transloco) +
+                    (offset()
+                      ? ' ' +
+                        ('sdCard.dayOffsetHelp'
+                          | transloco
+                            : { first: cameraClock(takes()[0].recordedAt) })
+                      : '')
+                  "
+                ></i>
+              </th>
+              <th class="num">{{ "card.chapters" | transloco }}</th>
+              <th class="num">{{ "gameFiles.duration" | transloco }}</th>
+              <th class="num">{{ "gameFiles.size" | transloco }}</th>
+              <th class="center">{{ "card.field" | transloco }}</th>
+              <th class="files-col">{{ "nav.files" | transloco }}</th>
+              <th class="games-col">{{ "sdCard.gamesPreview" | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.take.take) {
+              <tr>
+                <td class="pick-col">
+                  <p-checkbox
+                    [binary]="true"
+                    [title]="'card.checkTake' | transloco"
+                    [ngModel]="allSelected(takeFiles(row.take))"
+                    (ngModelChange)="select(takeFiles(row.take), $event)"
+                  />
+                </td>
+                <td class="take-name" [title]="pickedChapters(row.take)">
+                  <button
+                    type="button"
+                    class="toggle"
+                    [attr.aria-expanded]="expanded().has(row.take.take)"
+                    [title]="'card.showTakeFiles' | transloco"
+                    (click)="toggleTake(row.take.take)"
+                  >
+                    <i
+                      [class]="
+                        expanded().has(row.take.take)
+                          ? 'pi pi-chevron-down'
+                          : 'pi pi-chevron-right'
+                      "
+                    ></i>
+                    {{ row.take.take }}
+                  </button>
+                </td>
+                <td class="clock-col">
+                  {{ cameraClock(row.take.recordedAt) }}
+                </td>
+                <td class="center">
+                  <p-inputnumber
+                    class="centered"
+                    [ngModel]="row.day"
+                    (ngModelChange)="setTakeDay(row.take.take, $event ?? 1)"
+                    [min]="1"
+                    [max]="9"
+                    [inputStyle]="{ width: '3.5rem' }"
+                    [disabled]="!!sentCard()"
+                  />
+                </td>
+                <td class="num">{{ row.take.files.length }}</td>
+                <td class="num">{{ clock(row.take.duration) }}</td>
+                <td class="num">
+                  {{
+                    "files.gigabytes"
+                      | transloco: { value: gigabytes(row.take.size) }
+                  }}
+                </td>
+                <td class="center">
+                  <p-inputnumber
+                    class="centered"
+                    [ngModel]="row.field"
+                    (ngModelChange)="setTakeField(row.take.take, $event ?? 0)"
+                    [min]="0"
+                    [max]="99"
+                    [inputStyle]="{ width: '3.5rem' }"
+                    [disabled]="!!sentCard()"
+                  />
+                </td>
+                <td class="hint">
+                  {{ takeSummary(row.take) }}
+                  @if (takeProgress(row.take); as progress) {
+                    <p-progressbar
+                      class="bar"
+                      [value]="progress"
+                      [showValue]="false"
+                    />
+                  }
+                </td>
+                <td
+                  [class.is-error]="
+                    previews()[row.take.take]?.phase === 'failed'
+                  "
+                >
+                  {{ previewLabel(previews()[row.take.take]) | msg }}
+                  @for (
+                    game of previews()[row.take.take]?.proposals ?? [];
+                    track game.start
+                  ) {
+                    <span class="proposal">
+                      {{ clock(game.start) }} → {{ clock(game.end) }}
+                    </span>
+                  }
+                </td>
+              </tr>
+              @if (expanded().has(row.take.take)) {
+                @for (chapter of row.take.files; track chapter.file.name) {
+                  <tr class="file-row">
+                    <td class="pick-col">
+                      <p-checkbox
+                        [binary]="true"
+                        [disabled]="!sendable(chapter.file)"
+                        [ngModel]="selected().has(chapter.file)"
+                        (ngModelChange)="select([chapter.file], $event)"
+                      />
+                    </td>
+                    <td colspan="4" class="file-name">
+                      <i class="pi pi-file"></i>
+                      {{ pickedTarget(chapter.file) }}
+                    </td>
+                    <td class="num">{{ clock(chapter.info.duration ?? 0) }}</td>
+                    <td class="num">
+                      {{
+                        "files.gigabytes"
+                          | transloco: { value: gigabytes(chapter.file.size) }
+                      }}
+                    </td>
+                    <td></td>
+                    <td colspan="2">
+                      @let state = fileState(chapter.file);
+                      <span class="file-state" [class]="'tone-' + state.tone">{{
+                        state | msg
+                      }}</span>
+                      @if (state.percent !== undefined) {
+                        <p-progressbar
+                          class="bar"
+                          [value]="state.percent"
+                          [showValue]="false"
+                        />
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            }
+          </tbody>
+        </table>
+
+        <div class="actions">
+          <label class="lrv-toggle" [title]="'card.withLrvTitle' | transloco">
+            <p-checkbox
+              [binary]="true"
+              [ngModel]="withLrv()"
+              (ngModelChange)="withLrv.set($event)"
+            />
+            {{ "card.withLrv" | transloco }}
+          </label>
+          <button
+            pButton
+            type="button"
+            [disabled]="!toSend() || (sentCard() ? false : !canSend())"
+            (click)="sendAll()"
+          >
+            {{ "card.send" | transloco: { count: toSend() } }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- One card per panel: another card's panel starts from scratch. -->
+    <input
+      #analysePicker
+      type="file"
+      hidden
+      multiple
+      webkitdirectory
+      (change)="onAnalysePicked(analysePicker)"
+    />
+    <input
+      #resumePicker
+      type="file"
+      hidden
+      multiple
+      webkitdirectory
+      (change)="onResumePicked(resumePicker)"
+    />
+
+    <app-disk-import [tournament]="tournament" (imported)="loadCards()" />
+
+    @if (cards().length) {
+      <div class="cards-head">
+        <h2>{{ "sdCard.cards" | transloco }}</h2>
+        <button
+          pButton
+          type="button"
+          size="small"
+          [text]="true"
+          (click)="loadCards()"
+        >
+          {{ "common.refresh" | transloco }}
+        </button>
+      </div>
+      @for (card of cards(); track card.pk) {
+        <app-card-panel
+          [card]="card"
+          [tournamentUrl]="tournamentUrl()"
+          [analysisLabels]="labelsOf(card)"
+          (changed)="loadCards()"
+          (analyse)="reanalyse($event, analysePicker)"
+        />
+      }
+    }
+  } @else {
+    <p class="loading">{{ "common.loading" | transloco }}</p>
+  }
+</div>

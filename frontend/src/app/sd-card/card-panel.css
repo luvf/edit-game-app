@@ -1,0 +1,141 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.spacer {
+  flex: 1 1 auto;
+}
+.message {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.message.is-error,
+.is-error {
+  color: var(--error);
+}
+.takes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.takes th,
+.takes td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.num {
+  text-align: right !important;
+}
+.center {
+  text-align: center !important;
+}
+.pick-col {
+  width: 2.2rem;
+}
+.take-col {
+  min-width: 9rem;
+}
+/* Columns with changing text (percentages): a fixed width, the table does
+   not move. */
+.files-col {
+  width: 14rem;
+  min-width: 14rem;
+}
+.games-col {
+  width: 20rem;
+  min-width: 20rem;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.toggle i {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.file-row td {
+  font-size: var(--text-xs);
+  border-bottom: none;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.file-name {
+  padding-left: 28px !important;
+  font-family: ui-monospace, monospace;
+  color: var(--text-muted);
+}
+.file-state.tone-ok {
+  color: var(--p-green-600, #16a34a);
+}
+.file-state.tone-busy {
+  color: var(--p-primary-color);
+}
+.file-state.tone-warn {
+  color: var(--p-orange-500, #d97706);
+}
+.file-state.tone-error {
+  color: var(--error);
+}
+.file-state.tone-todo {
+  color: var(--text-muted);
+}
+.bar {
+  display: block;
+  height: 6px;
+  margin-top: 3px;
+  max-width: 14rem;
+}
+.proposal {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.source {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-size: var(--text-xs);
+}
+.lrv-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

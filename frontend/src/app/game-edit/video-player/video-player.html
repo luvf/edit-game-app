@@ -1,0 +1,86 @@
+<div class="video-slot">
+  @if (currentVideoUrl(); as videoUrl) {
+    <!-- In CORS mode: the video comes from another server (nginx, port
+         8081), and Firefox otherwise blocks its partial reads
+         (OpaqueResponseBlocking), which it shows as an unsupported MIME
+         type. nginx sends Access-Control-Allow-Origin. -->
+    <video
+      #videoElement
+      class="active-cut-video"
+      controls
+      crossorigin="anonymous"
+      [attr.preload]="preload()"
+      [style.max-height]="maxHeight()"
+      [src]="videoUrl"
+      (timeupdate)="onTimeUpdate()"
+      (loadedmetadata)="onLoadedMetadata()"
+      (canplay)="onCanPlay()"
+    ></video>
+  } @else {
+    <div class="video-empty">{{ "player.noVideo" | transloco }}</div>
+  }
+
+  <div class="video-controls">
+    <button
+      pButton
+      type="button"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      (click)="seekBy(-5)"
+    >
+      -5
+    </button>
+    <button
+      pButton
+      type="button"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      (click)="seekBy(-1)"
+    >
+      -1
+    </button>
+    <button
+      pButton
+      type="button"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      (click)="seekBy(1)"
+    >
+      +1
+    </button>
+    <button
+      pButton
+      type="button"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      (click)="seekBy(5)"
+    >
+      +5
+    </button>
+    <div class="video-metrics">
+      <span class="metric">{{
+        "player.frame" | transloco: { frame: currentFrame() }
+      }}</span>
+      <span class="metric">{{ currentTimecode() }}</span>
+      <ng-content select="[player-status]"></ng-content>
+    </div>
+    <!-- Tools of the page, left of the quality choice. -->
+    <div class="video-tools">
+      <ng-content select="[player-tools]"></ng-content>
+    </div>
+    <p-select
+      class="quality-select"
+      [ariaLabel]="'gameFiles.quality' | transloco"
+      [title]="'player.qualityTitle' | transloco"
+      size="small"
+      appendTo="body"
+      [options]="availableQualities()"
+      [ngModel]="selectedQuality()"
+      (ngModelChange)="setQuality($event)"
+    />
+  </div>
+</div>

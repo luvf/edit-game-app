@@ -1,0 +1,116 @@
+.render-queue {
+  width: 100%;
+  max-width: var(--page-max-width);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px;
+  /* The table scrolls in the page, its header and its filters stay. */
+  height: calc(100vh - 52px);
+  display: flex;
+  flex-direction: column;
+}
+
+.render-queue__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.render-queue__toolbar input {
+  width: 18rem;
+}
+
+.render-queue__spacer {
+  flex: 1;
+}
+
+.render-queue__summary {
+  color: var(--p-text-muted-color);
+  font-size: var(--text-md);
+}
+
+.render-queue__error {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--error-container);
+  color: var(--error);
+  margin-bottom: 12px;
+}
+
+.render-queue__empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+.render-queue__cell-truncate {
+  max-width: 12em;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.render-queue__datetime {
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.render-queue__datetime span {
+  display: block;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.render-queue__running {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* A prediction, never mistaken for what happened: in red and in italics,
+   with « ≈ ». */
+.render-queue__predicted {
+  color: var(--error);
+  font-style: italic;
+}
+
+.render-queue__predicted-total {
+  display: block;
+  font-size: var(--text-sm, 0.85em);
+}
+
+/* The running job has already passed its expected duration. */
+.render-queue__overdue {
+  font-weight: 600;
+  text-decoration: underline dotted;
+}
+
+.render-queue__row-actions {
+  display: inline-grid;
+  grid-template-columns: 6.5rem 2.5rem;
+  gap: 4px;
+  align-items: center;
+}
+
+.render-queue__slot {
+  display: flex;
+  justify-content: center;
+}
+
+.render-queue__actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The priority fits in its column: a digit and its arrow. */
+:host ::ng-deep .render-queue__priority {
+  width: 4.25rem;
+}

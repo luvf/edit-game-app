@@ -1,0 +1,35 @@
+.team-create-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 280px;
+}
+
+.team-create-bubble h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.team-create-logo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.team-create-logo small {
+  color: var(--text-muted);
+}
+
+.team-create-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.85rem;
+}
+
+.team-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}

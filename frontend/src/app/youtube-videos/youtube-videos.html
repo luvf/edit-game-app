@@ -1,0 +1,292 @@
+<div class="youtube-container" appWheelToTable>
+  <div class="toolbar">
+    <label class="field filter-text">
+      <span class="field-label">{{ "filters.search" | transloco }}</span>
+      <input
+        pInputText
+        [placeholder]="'yt.titlePlaceholder' | transloco"
+        [ngModel]="filterText()"
+        (ngModelChange)="filterText.set($event)"
+      />
+    </label>
+    <label class="field filter-link">
+      <span class="field-label">{{ "yt.channel" | transloco }}</span>
+      <p-select
+        [options]="channelOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [placeholder]="'filters.allF' | transloco"
+        [showClear]="true"
+        [ngModel]="channelFilter()"
+        (ngModelChange)="channelFilter.set($event ?? null)"
+      />
+    </label>
+    <label class="field filter-kind">
+      <span class="field-label">{{ "yt.kind.label" | transloco }}</span>
+      <p-select
+        [options]="kindFilters()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="kindFilter()"
+        (ngModelChange)="kindFilter.set($event)"
+      />
+    </label>
+    <label class="field filter-link">
+      <span class="field-label">{{ "yt.link.label" | transloco }}</span>
+      <p-select
+        [options]="linkFilters()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="linkFilter()"
+        (ngModelChange)="linkFilter.set($event)"
+      />
+    </label>
+    <span class="summary">
+      {{
+        "yt.summary"
+          | transloco
+            : {
+                shown: rows().length,
+                total: videos().length,
+                unlinked: unlinkedCount(),
+              }
+      }}
+      @if (missingCount()) {
+        · {{ "yt.missingCount" | transloco: { count: missingCount() } }}
+      }
+    </span>
+    @if (message(); as text) {
+      <span class="summary">{{ text }}</span>
+    }
+    <button
+      pButton
+      type="button"
+      class="refresh"
+      [outlined]="true"
+      [loading]="refreshing()"
+      *appCan="'youtube_refresh'"
+      (click)="onRefresh()"
+      [title]="quota.hint('refresh')"
+    >
+      {{ "yt.refresh" | transloco }}
+    </button>
+    <button
+      pButton
+      type="button"
+      [outlined]="true"
+      severity="secondary"
+      *appCan="'youtube_write'"
+      [disabled]="reconnectTarget() === null"
+      (click)="onReconnect()"
+      [title]="
+        (reconnectTarget() === null ? 'yt.reconnectPick' : 'yt.reconnectTitle')
+          | transloco
+      "
+    >
+      {{ "yt.reconnect" | transloco }}
+    </button>
+  </div>
+
+  <!-- Only the visible rows are built: more than 500 videos took seconds.
+       A row therefore always keeps the same height (rowHeight). -->
+  <p-table
+    [value]="rows()"
+    dataKey="pk"
+    [loading]="loading()"
+    [scrollable]="true"
+    scrollHeight="flex"
+    [virtualScroll]="true"
+    [virtualScrollItemSize]="rowHeight"
+    size="small"
+    [rowHover]="true"
+    sortField="dateTime"
+    [sortOrder]="-1"
+  >
+    <ng-template #header>
+      <tr>
+        <th class="thumb-cell"></th>
+        <th pSortableColumn="title">
+          {{ "yt.title" | transloco }} <p-sortIcon field="title" />
+        </th>
+        <th pSortableColumn="statusKey">
+          {{ "yt.state" | transloco }} <p-sortIcon field="statusKey" />
+        </th>
+        <th pSortableColumn="dateTime">
+          {{ "tournaments.date" | transloco }} <p-sortIcon field="dateTime" />
+        </th>
+        <th class="link-cell">{{ "yt.linkedTo" | transloco }}</th>
+        <th class="delete-cell"></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-video>
+      <tr [style.height.px]="rowHeight">
+        <td class="thumb-cell">
+          <a [href]="video.youtubeUrl" target="_blank" rel="noopener">
+            <img class="thumb" [src]="video.thumbnail" alt="" loading="lazy" />
+          </a>
+        </td>
+        <td>
+          <a
+            class="title"
+            [href]="video.youtubeUrl"
+            target="_blank"
+            rel="noopener"
+            >{{ video.title }}</a
+          >
+          <div class="video-id">
+            {{ video.channel_name }} · {{ video.video_id }}
+            @if (video.durationLabel) {
+              · {{ video.durationLabel }}
+            }
+            @if (video.is_short) {
+              · <span class="short-tag">short</span>
+            }
+          </div>
+        </td>
+        <td
+          class="status"
+          [class.status--missing]="video.status.missing"
+          [title]="
+            video.status.missing ? ('yt.missingVideoTitle' | transloco) : ''
+          "
+        >
+          {{ video.status.label | transloco }}
+        </td>
+        <td class="date" [class.date--overdue]="video.status.overdue">
+          {{ video.publication_date | appDate: "dateTime" }}
+        </td>
+        <td class="link-cell">
+          <!-- A light button per row: the list of thumbnails is a single
+               one, opened under the clicked row. -->
+          <div class="link-row">
+            <button
+              type="button"
+              class="link-trigger"
+              [class.link-trigger--empty]="video.linked_video === null"
+              [disabled]="isSaving(video)"
+              [title]="linkTitle(video)"
+              (click)="openPicker($event, video)"
+            >
+              <span class="link-trigger__label">
+                {{
+                  video.linked_video !== null
+                    ? video.linked_name || ("thumbs.thumbnail" | transloco)
+                    : ("yt.none" | transloco)
+                }}
+              </span>
+              <i class="pi pi-chevron-down"></i>
+            </button>
+            @if (video.linked_video !== null) {
+              <a
+                class="icon-action"
+                routerLink="/game"
+                [queryParams]="metadataQuery(video.linked_video)"
+                [title]="'yt.openThumbnail' | transloco"
+              >
+                <i class="pi pi-image"></i>
+              </a>
+              <button
+                type="button"
+                class="icon-action"
+                [title]="'yt.unlinkTitle' | transloco"
+                [disabled]="isSaving(video)"
+                (click)="onLink(video, null)"
+              >
+                <i class="pi pi-times"></i>
+              </button>
+            }
+            @if (video.shared > 1) {
+              <span class="duplicate" [title]="duplicateTitle(video) | msg">
+                <i class="pi pi-exclamation-triangle"></i>
+                {{ video.shared }}
+                @if (video.is_target) {
+                  <strong>{{ "yt.target" | transloco }}</strong>
+                }
+              </span>
+            }
+          </div>
+          @if (video.suggested; as suggested) {
+            <button
+              type="button"
+              class="suggestion"
+              [disabled]="isSaving(video)"
+              (click)="onLink(video, suggested.pk)"
+              [title]="
+                'yt.suggestionTitle'
+                  | transloco
+                    : { name: suggested.name, tournament: suggested.tournament }
+              "
+            >
+              <i class="pi pi-link"></i>
+              {{ "yt.linkTo" | transloco: { name: suggested.name } }}
+            </button>
+          }
+        </td>
+        <td class="delete-cell">
+          @if (confirmingDelete() === video.pk) {
+            <button
+              pButton
+              type="button"
+              size="small"
+              severity="danger"
+              icon="pi pi-trash"
+              [label]="'yt.deleteConfirm' | transloco"
+              [title]="'yt.removeFromDb' | transloco"
+              [disabled]="isSaving(video)"
+              *appCan="'delete_content'"
+              (click)="onDelete(video)"
+              (blur)="confirmingDelete.set(null)"
+            ></button>
+          } @else {
+            <button
+              pButton
+              type="button"
+              [text]="true"
+              severity="danger"
+              icon="pi pi-trash"
+              [title]="
+                (video.missing ? 'yt.removeMissing' : 'yt.removeFromDb')
+                  | transloco
+              "
+              [disabled]="isSaving(video)"
+              *appCan="'delete_content'"
+              (click)="onDelete(video)"
+            ></button>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="empty-state">
+          {{ "yt.empty" | transloco }}
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <!-- The list of thumbnails, a single one for all the rows: opened under
+       the clicked row, the choice goes to that video. -->
+  <p-popover #picker (onShow)="focusPickerFilter()" (onHide)="onPickerHide()">
+    @if (pickerVideo(); as video) {
+      <p-listbox
+        [options]="groupedChoices()"
+        [group]="true"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        filterBy="label"
+        [ngModel]="video.linked_video"
+        (onChange)="onPick($event.value)"
+        [listStyle]="{ 'max-height': '22rem' }"
+        styleClass="link-listbox"
+      >
+        <ng-template #group let-group>
+          <span class="choice-group">{{ group.label }}</span>
+        </ng-template>
+      </p-listbox>
+    }
+  </p-popover>
+</div>

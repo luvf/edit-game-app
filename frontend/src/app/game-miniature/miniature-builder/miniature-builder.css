@@ -1,0 +1,65 @@
+.hint {
+  color: var(--text-muted);
+}
+
+/* Fine framing: three sliders on one line */
+.triple-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+p-slider {
+  display: block;
+  margin: 10px 4px 6px;
+}
+
+/* Team selectors side by side */
+.teams-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* Team 1 | ⇄ | Team 2 */
+  gap: 0 8px;
+  margin-bottom: 12px;
+  align-items: start;
+}
+
+.team-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.team-cell app-team-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The button centres on the field, not on its help text. */
+.swap-teams {
+  margin-top: 22px;
+}
+
+.swap-teams {
+  min-width: 3rem;
+  padding-inline: 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .teams-row {
+    grid-template-columns: 1fr; /* empile en mobile */
+  }
+
+  .swap-teams {
+    justify-self: center;
+    margin-top: 0;
+  }
+
+  .triple-sliders {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,625 @@
+@if (parseError(); as message) {
+  <div class="cut-error">
+    {{ "cutDetail.invalidJson" | transloco: { message } }}
+  </div>
+} @else if (payload()) {
+  <div class="cut-detail" [class.is-compact]="compact()">
+    <ng-container [ngTemplateOutlet]="timeline"></ng-container>
+  </div>
+} @else {
+  <div class="cut-empty">{{ "cutDetail.noContent" | transloco }}</div>
+}
+
+<!-- What the model could not decide. A list of places to go and look at,
+     not a report: each row moves the playhead. -->
+@if (reviewRows().length) {
+  <details class="cut-review">
+    <summary>
+      {{ "cutDetail.toCheck" | transloco }}
+      <span class="cut-review-count">{{ reviewRows().length }}</span>
+    </summary>
+    <ul class="cut-review-list">
+      @for (row of reviewRows(); track $index) {
+        <li
+          class="cut-review-row"
+          [class.is-rejected]="row.source === 'rejected'"
+          (click)="onReviewSeek(row)"
+        >
+          <span class="cut-review-tc">{{ row.timecode }}</span>
+          <span class="cut-review-kind">{{ reviewLabel(row.kind) }}</span>
+          <span class="cut-review-detail">{{ row.detail }}</span>
+        </li>
+      }
+    </ul>
+  </details>
+}
+
+<!-- Decoding is separate from the model: turning a threshold costs only a
+     numpy pass over the curves already on disk, so it is tuned by looking at
+     the result rather than by training again. -->
+@if (cut?.has_curves) {
+  <details class="cut-decode">
+    <summary>
+      {{ "cutDetail.thresholds" | transloco }}
+      @if (decodePreview(); as preview) {
+        <span class="cut-decode-badge">{{
+          "cutDetail.decodeBadge"
+            | transloco
+              : {
+                  segments: preview.segments,
+                  minutes: preview.kept / 60 | appNumber: "1.0-1",
+                }
+        }}</span>
+      }
+    </summary>
+
+    <div class="cut-decode-body">
+      <label class="cut-decode-row">
+        <span>{{ "cutDetail.threshold" | transloco }} <i>in</i></span>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          [value]="decode().threshold_in"
+          (input)="onDecodeChange('threshold_in', +$any($event.target).value)"
+        />
+        <output>{{ decode().threshold_in | appNumber: "1.2-2" }}</output>
+      </label>
+
+      <label class="cut-decode-row">
+        <span>{{ "cutDetail.threshold" | transloco }} <i>out</i></span>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          [value]="decode().threshold_out"
+          (input)="onDecodeChange('threshold_out', +$any($event.target).value)"
+        />
+        <output>{{ decode().threshold_out | appNumber: "1.2-2" }}</output>
+      </label>
+
+      <label class="cut-decode-row">
+        <span>{{ "cutDetail.minGap" | transloco }}</span>
+        <input
+          type="range"
+          min="0"
+          max="120"
+          step="1"
+          [value]="decode().min_gap"
+          (input)="onDecodeChange('min_gap', +$any($event.target).value)"
+        />
+        <output>{{ decode().min_gap }} s</output>
+      </label>
+
+      <label class="cut-decode-check">
+        <input
+          type="checkbox"
+          [checked]="decode().snap"
+          (change)="onDecodeChange('snap', $any($event.target).checked)"
+        />
+        <span>{{ "cutDetail.snap" | transloco }}</span>
+      </label>
+
+      <p class="cut-decode-hint">
+        {{ "cutDetail.decodeHint" | transloco }}
+        @if (decodePreview(); as preview) {
+          @if (!preview.snapped && decode().snap) {
+            <strong class="cut-decode-warn">
+              {{ "cutDetail.snapUnavailable" | transloco }}
+            </strong>
+          }
+        }
+      </p>
+
+      <div class="cut-decode-actions">
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="decodePending() || !decodePreview()"
+          (click)="onDecodeApply()"
+        >
+          {{ "primeng.apply" | transloco }}
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (click)="onDecodeReset()"
+        >
+          {{ "validation.reset" | transloco }}
+        </button>
+      </div>
+    </div>
+  </details>
+}
+
+<div class="cut-toolbar">
+  <span
+    class="cut-valid"
+    [class.is-valid]="valid()"
+    [class.is-invalid]="!valid()"
+  ></span>
+  <button
+    pButton
+    size="small"
+    severity="secondary"
+    [outlined]="true"
+    type="button"
+    [title]="'cutDetail.undoTitle' | transloco"
+    [attr.aria-label]="'cutDetail.undo' | transloco"
+    [disabled]="!history.canUndo()"
+    (click)="undo()"
+  >
+    ↶
+  </button>
+  <button
+    pButton
+    size="small"
+    severity="secondary"
+    [outlined]="true"
+    type="button"
+    [title]="'cutDetail.redoTitle' | transloco"
+    [attr.aria-label]="'cutDetail.redo' | transloco"
+    [disabled]="!history.canRedo()"
+    (click)="redo()"
+  >
+    ↷
+  </button>
+  <button
+    pButton
+    size="small"
+    severity="secondary"
+    [outlined]="true"
+    type="button"
+    [title]="'cutDetail.saveTitle' | transloco"
+    (click)="onSave()"
+  >
+    {{ "common.save" | transloco }}
+  </button>
+  <span
+    class="save-status"
+    [class.is-error]="saveStatus() === 'error'"
+    role="status"
+    >{{ saveLabel() }}</span
+  >
+  <button
+    pButton
+    size="small"
+    severity="secondary"
+    [outlined]="true"
+    type="button"
+    (click)="onFix()"
+  >
+    Fix
+  </button>
+</div>
+
+<!-- The render, on its own line: the quality, then the YouTube master that
+     goes with a high one and where it goes. Choosing no channel keeps the
+     master on disk without uploading it. -->
+<div class="cut-render-row">
+  <label class="cut-queue-label is-stacked">
+    <span>{{ "gameFiles.quality" | transloco }}</span>
+    <p-select
+      size="small"
+      appendTo="body"
+      [options]="renderPresets"
+      optionLabel="label"
+      optionValue="value"
+      [(ngModel)]="queuePreset"
+    />
+  </label>
+  @if (queuePreset === "high_av1") {
+    <label class="cut-queue-label">
+      <input type="checkbox" name="withMaster" [(ngModel)]="withMaster" />
+      <span>{{ "cutDetail.youtubeMaster" | transloco }}</span>
+    </label>
+    @if (withMaster) {
+      <ng-container *appCan="'youtube_upload'">
+        <app-upload-options
+          [allowNone]="true"
+          [(channel)]="uploadChannel"
+          [(privacy)]="uploadPrivacy"
+        />
+      </ng-container>
+    }
+  }
+</div>
+
+<!-- The button is on its own line, under the choices it takes. -->
+<div class="cut-render-row">
+  <button
+    pButton
+    size="small"
+    type="button"
+    [disabled]="!cut?.pk"
+    (click)="onRender()"
+  >
+    {{ "cuts.render" | transloco }}
+  </button>
+  @if (queueMessage(); as text) {
+    <span class="cut-queue-message">{{ text }}</span>
+  }
+</div>
+
+<ng-template #timeline>
+  <section class="column">
+    <div class="list-header">
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (click)="addPoint()"
+      >
+        + {{ "cutDetail.add.point" | transloco }}
+      </button>
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        [title]="'cutDetail.add.falseStartTitle' | transloco"
+        (click)="addEvent('FalseStart')"
+      >
+        + {{ "events.falseStart" | transloco }}
+      </button>
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (click)="addEvent('Warning')"
+      >
+        + {{ "events.warning" | transloco }}
+      </button>
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (click)="addEvent('SideSwitch')"
+      >
+        + {{ "events.sideSwitch" | transloco }}
+      </button>
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (click)="addEvent('SetEnd')"
+      >
+        + {{ "events.setEnd" | transloco }}
+      </button>
+    </div>
+
+    @if (rows().length) {
+      <div class="form-list">
+        @for (row of rows(); track row; let rowIndex = $index) {
+          @if (row.kind === "point") {
+            <div
+              class="form-row is-point"
+              [attr.data-point-index]="row.index"
+              [class.is-current]="currentPointIndex() === row.index"
+              [class.is-scored]="isScored(row.point)"
+              [class.is-hovered]="hoveredPoint() === row.index"
+              (pointerenter)="setHoveredPoint(row.index)"
+              (pointerleave)="setHoveredPoint(null)"
+            >
+              <span class="row-kind" [title]="'cutDetail.editPoint' | transloco"
+                >▮</span
+              >
+
+              <label>
+                <span
+                  class="label-row"
+                  (dblclick)="onSeekToFrame(row.point.in)"
+                >
+                  in
+                  <span class="timecode">{{
+                    formatTimecode(row.point.in)
+                  }}</span>
+                </span>
+                <div class="input-row">
+                  <input
+                    type="number"
+                    [(ngModel)]="row.point.in"
+                    (ngModelChange)="onPointEdited()"
+                    [class.invalid]="isInInvalid(row.index)"
+                    (dblclick)="onSeekToFrame(row.point.in)"
+                  />
+                  <button
+                    type="button"
+                    class="frame-button"
+                    [title]="'cutDetail.takeFrame' | transloco"
+                    (click)="setFromCurrentFrame(row.point, 'in')"
+                  >
+                    <span class="frame-dot"></span>
+                  </button>
+                </div>
+              </label>
+
+              <span
+                class="duration-between"
+                [class.invalid]="isRangeInvalid(row.point)"
+                >{{ formatDurationFrames(row.point.in, row.point.out) }}</span
+              >
+
+              <label>
+                <span
+                  class="label-row"
+                  (dblclick)="onSeekToFrame(row.point.out)"
+                >
+                  out
+                  <span class="timecode">{{
+                    formatTimecode(row.point.out)
+                  }}</span>
+                </span>
+                <div class="input-row">
+                  <input
+                    type="number"
+                    [(ngModel)]="row.point.out"
+                    (ngModelChange)="onPointEdited()"
+                    [class.invalid]="isOutInvalid(row.index)"
+                    (dblclick)="onSeekToFrame(row.point.out)"
+                  />
+                  <button
+                    type="button"
+                    class="frame-button"
+                    [title]="'cutDetail.takeFrame' | transloco"
+                    (click)="setFromCurrentFrame(row.point, 'out')"
+                  >
+                    <span class="frame-dot"></span>
+                  </button>
+                </div>
+              </label>
+
+              <div
+                class="point-switch"
+                role="radiogroup"
+                [attr.aria-label]="'cutDetail.add.point' | transloco"
+                [attr.data-position]="pointPosition(row.point)"
+              >
+                <span class="point-switch-thumb" aria-hidden="true"></span>
+                @for (option of pointOptions; track option.value) {
+                  <label
+                    class="point-switch-option"
+                    [class]="'point-switch-option is-' + option.value"
+                    [class.is-active]="
+                      (row.point.point ?? 'nopoint') === option.value
+                    "
+                    [title]="option.label | transloco"
+                  >
+                    <input
+                      type="radio"
+                      [name]="switchName + rowIndex"
+                      [value]="option.value"
+                      [attr.aria-label]="option.label | transloco"
+                      [(ngModel)]="row.point.point"
+                      (ngModelChange)="onPointEdited(false)"
+                    />
+                    <span>{{ option.short }}</span>
+                  </label>
+                }
+              </div>
+
+              @if (suggestion(row.point); as hint) {
+                <div
+                  class="point-switch is-suggestion"
+                  [attr.data-position]="suggestionPosition(hint)"
+                  [title]="suggestionTitle(hint)"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="suggestionTitle(hint)"
+                  (dblclick)="acceptSuggestion(row.point, hint)"
+                  (keydown.enter)="acceptSuggestion(row.point, hint)"
+                >
+                  <span class="point-switch-thumb" aria-hidden="true"></span>
+                  @for (option of pointOptions; track option.value) {
+                    <span
+                      class="point-switch-option"
+                      [class.is-active]="option.value === hint.point"
+                      >{{ option.short }}</span
+                    >
+                  }
+                </div>
+              } @else {
+                <span
+                  class="point-switch-placeholder"
+                  aria-hidden="true"
+                ></span>
+              }
+
+              <span
+                class="gap-to-next"
+                [class.invalid]="isOutInvalid(row.index)"
+                [title]="'cutDetail.gapTitle' | transloco"
+              >
+                @if (gapToNext(row.index); as gap) {
+                  {{ gap }}
+                } @else {
+                  <span class="gap-none">—</span>
+                }
+              </span>
+
+              <span
+                class="row-score"
+                [title]="'cutDetail.scoreTitle' | transloco"
+                >{{ scoreFor(row) }}</span
+              >
+
+              <button
+                type="button"
+                class="row-delete"
+                [attr.aria-label]="'cutDetail.deletePoint' | transloco"
+                [title]="'common.delete' | transloco"
+                (click)="removeRow(row)"
+              >
+                ×
+              </button>
+            </div>
+          } @else {
+            <div class="form-row is-event" [attr.data-event]="row.overlay.type">
+              <span class="row-kind" [title]="row.overlay.type">◆</span>
+
+              <label>
+                <span
+                  class="label-row"
+                  (dblclick)="onSeekToFrame(row.overlay.tc)"
+                >
+                  tc
+                  <span class="timecode">{{
+                    formatTimecode(row.overlay.tc)
+                  }}</span>
+                </span>
+                <div class="input-row">
+                  <input
+                    type="number"
+                    [(ngModel)]="row.overlay.tc"
+                    (ngModelChange)="onPointEdited()"
+                    (dblclick)="onSeekToFrame(row.overlay.tc)"
+                  />
+                  <button
+                    type="button"
+                    class="frame-button"
+                    [title]="'cutDetail.takeFrame' | transloco"
+                    (click)="setEventFromCurrentFrame(row.overlay)"
+                  >
+                    <span class="frame-dot"></span>
+                  </button>
+                </div>
+              </label>
+
+              @if (row.overlay.type === "Warning") {
+                <label>
+                  <span>{{ "cutDetail.warningType" | transloco }}</span>
+                  <input
+                    type="text"
+                    [placeholder]="
+                      'cutDetail.warningTypePlaceholder' | transloco
+                    "
+                    list="warning-types"
+                    [(ngModel)]="row.overlay.warning_type"
+                    (ngModelChange)="onPointEdited()"
+                  />
+                </label>
+                <label class="wide">
+                  <span>{{ "cutDetail.text" | transloco }}</span>
+                  <input
+                    type="text"
+                    [placeholder]="'common.optional' | transloco"
+                    list="warning-texts"
+                    [(ngModel)]="row.overlay.text"
+                    (ngModelChange)="onPointEdited()"
+                  />
+                </label>
+                <label class="narrow">
+                  <span>{{ "cutDetail.length" | transloco }}</span>
+                  <input
+                    type="number"
+                    [(ngModel)]="row.overlay.length"
+                    (ngModelChange)="onPointEdited()"
+                  />
+                </label>
+              } @else if (row.overlay.type === "FalseStart") {
+                <span class="event-label">{{
+                  eventLabel(row.overlay.type)
+                }}</span>
+                <label class="wide">
+                  <span>{{ "cutDetail.text" | transloco }}</span>
+                  <input
+                    type="text"
+                    [placeholder]="'common.optional' | transloco"
+                    [(ngModel)]="row.overlay.text"
+                    (ngModelChange)="onPointEdited()"
+                  />
+                </label>
+              } @else {
+                <span class="event-label">{{
+                  eventLabel(row.overlay.type)
+                }}</span>
+              }
+
+              <button
+                type="button"
+                class="row-delete"
+                [attr.aria-label]="'cutDetail.deleteEvent' | transloco"
+                [title]="'common.delete' | transloco"
+                (click)="removeRow(row)"
+              >
+                ×
+              </button>
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <div class="cut-empty">{{ "cutDetail.noRow" | transloco }}</div>
+    }
+
+    <div
+      class="cut-options"
+      role="group"
+      [attr.aria-label]="'cutDetail.renderOptions' | transloco"
+    >
+      <label class="cut-option" [title]="'cutDetail.themeHint' | transloco">
+        <span>{{ "cutDetail.theme" | transloco }}</span>
+        <p-select
+          size="small"
+          appendTo="body"
+          [options]="themeChoices()"
+          optionLabel="name"
+          optionValue="pk"
+          [disabled]="!payload()"
+          [ngModel]="themeChannel()"
+          (ngModelChange)="onThemeChange($event)"
+        />
+      </label>
+      @for (option of renderOptions; track option.key) {
+        <label class="cut-option" [title]="option.hint | transloco">
+          <input
+            type="checkbox"
+            [checked]="renderOption(option)"
+            [disabled]="!payload()"
+            (change)="onRenderOptionChange(option, $any($event.target).checked)"
+          />
+          <span>{{ option.label | transloco }}</span>
+        </label>
+      }
+      <label class="cut-option" [title]="'cutDetail.reviewedTitle' | transloco">
+        <input
+          type="checkbox"
+          [checked]="payload()?.reviewed ?? false"
+          [disabled]="!payload()"
+          (change)="onReviewedChange($any($event.target).checked)"
+        />
+        <span>{{ "cutDetail.reviewed" | transloco }}</span>
+      </label>
+    </div>
+
+    <!-- Suggestions for the fields of a warning, shared by all the rows.
+         All stay shown: the field stays free. -->
+    <datalist id="warning-types">
+      @for (option of warningTypes; track option) {
+        <option [value]="option"></option>
+      }
+    </datalist>
+    <datalist id="warning-texts">
+      @for (option of warningTexts; track option) {
+        <option [value]="option"></option>
+      }
+    </datalist>
+  </section>
+</ng-template>

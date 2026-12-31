@@ -1,0 +1,189 @@
+<div class="edit-layout">
+  <div class="video-column">
+    <div class="video-slot panel" #rushCard>
+      @if (rushVideo(); as video) {
+        <app-video-player
+          #rushPlayer
+          [sourceVideo]="video"
+          (fpsChange)="rushFps.set($event)"
+          (durationFramesChange)="rushDurationFrames.set($event)"
+          (currentFrameChange)="rushFrame.set($event)"
+        >
+          <app-game-video-menu player-tools [game]="game"></app-game-video-menu>
+          <!-- Projected next to the frame counter: it is the only place
+               one already looks at to know where one is in the rush. -->
+          <span player-status class="player-badges">
+            <span
+              class="status-point"
+              [class.is-outside]="activePointIndex() === null"
+              [title]="'cuts.pointTitle' | transloco"
+            >
+              {{ pointLabel() }}
+            </span>
+            @if (activeCutScore(); as score) {
+              <span
+                class="status-score"
+                [title]="'cuts.scoreTitle' | transloco"
+              >
+                {{ score }}
+              </span>
+            }
+          </span>
+        </app-video-player>
+        <app-cut-timeline
+          [durationFrames]="rushDurationFrames()"
+          [currentFrame]="rushFrame()"
+          [points]="activeCutPoints()"
+          [events]="activeCutEvents()"
+          [curves]="activeCutCurves()"
+          [previewPoints]="previewPoints()"
+          [reviewMarkers]="reviewMarkers()"
+          [fps]="rushFps()"
+          [(hoveredIndex)]="hoveredPointIndex"
+          (seek)="onSeekRush($event)"
+        ></app-cut-timeline>
+      } @else {
+        <!-- Without a proxy or an archive, no player: the menu that makes
+             them must stay, it is exactly when it is needed. -->
+        <div class="no-rush-video">
+          <p>{{ "cuts.noVideo" | transloco }}</p>
+          <app-game-video-menu [game]="game"></app-game-video-menu>
+        </div>
+      }
+    </div>
+
+    @if (activeCut(); as cut) {
+      <div class="video-slot panel is-secondary">
+        <div class="active-cut-video-title">
+          {{ "cuts.renderOf" | transloco: { name: cut?.name ?? cut?.slug } }}
+        </div>
+        @if (cutsVideos()[cut.pk]; as cutVideo) {
+          <app-video-player
+            [sourceVideo]="cutVideo"
+            maxHeight="30vh"
+            preload="metadata"
+            (currentFrameChange)="renderedFrame.set($event)"
+          >
+          </app-video-player>
+        }
+      </div>
+    }
+  </div>
+  <!-- No taller than the video and its timeline: beyond, it scrolls. -->
+  <div
+    class="side-panel panel"
+    #sidePanel
+    [style.--rush-panel-height]="
+      rushCardHeight() === null ? null : rushCardHeight() + 'px'
+    "
+  >
+    <!-- Each cut keeps its state when the tab changes: its panels stay
+         created, only the active cut's is visible. -->
+    <p-tabs
+      [value]="selectedCutTabIndex()"
+      (valueChange)="onSelectedCutTabChange(+($event ?? 0))"
+      [scrollable]="true"
+    >
+      <p-tablist>
+        @for (cut of cuts(); track cut.pk ?? cut.slug ?? $index) {
+          <p-tab [value]="$index">
+            <span class="cut-tab-label">{{
+              cut.name ||
+                cut.slug ||
+                ("cuts.cutNumber" | transloco: { number: $index + 1 })
+            }}</span>
+            <button
+              type="button"
+              class="cut-delete"
+              [title]="'cuts.deleteCut' | transloco"
+              (click)="onDeleteCut(cut, $event)"
+            >
+              ×
+            </button>
+          </p-tab>
+        }
+        <p-tab [value]="cuts().length" [title]="'cuts.newCut' | transloco"
+          >+</p-tab
+        >
+      </p-tablist>
+      <p-tabpanels>
+        @for (cut of cuts(); track cut.pk ?? cut.slug ?? $index) {
+          <p-tabpanel [value]="$index">
+            <div class="tab-content">
+              <app-cut-detail
+                [cut]="cut"
+                [compact]="compact()"
+                (seekToFrame)="onSeekRush($event)"
+              ></app-cut-detail>
+            </div>
+          </p-tabpanel>
+        }
+        <p-tabpanel [value]="cuts().length">
+          <div class="tab-content">
+            <label class="field">
+              <span class="field-label">{{ "cuts.name" | transloco }}</span>
+              <input pInputText type="text" [(ngModel)]="newCutName" />
+            </label>
+            <div class="cut-create-row">
+              <label class="field cut-type">
+                <span class="field-label">{{ "cuts.type" | transloco }}</span>
+                <p-select
+                  [options]="cutTemplates()"
+                  optionLabel="label"
+                  optionValue="code"
+                  appendTo="body"
+                  [(ngModel)]="selectedCutType"
+                />
+              </label>
+              @if (selectedCutType() === "VID") {
+                <label class="field cut-type">
+                  <span class="field-label">{{
+                    "cuts.sourceRender" | transloco
+                  }}</span>
+                  <p-select
+                    [options]="renderedFiles()"
+                    [filter]="true"
+                    appendTo="body"
+                    [(ngModel)]="selectedRendered"
+                  />
+                </label>
+              }
+              <button
+                pButton
+                type="button"
+                class="cut-add"
+                [disabled]="mlCutPending()"
+                (click)="onGenerateCut()"
+              >
+                {{
+                  (mlCutPending() ? "cuts.queued" : "team.createButton")
+                    | transloco
+                }}
+              </button>
+            </div>
+            @if (selectedCutType() === "ML") {
+              <p class="cut-ml-hint">{{ "cuts.mlHint" | transloco }}</p>
+            }
+            @if (selectedCutType() === "OTIO") {
+              <div class="cut-xml-upload">
+                <label for="xml-upload">{{ "cuts.xmlFile" | transloco }}</label>
+                <input
+                  id="xml-upload"
+                  type="file"
+                  accept=".xml,application/xml,text/xml"
+                  (change)="onFileSelected($event)"
+                />
+                @if (loadedFile()) {
+                  <span class="cut-xml-filename">{{ loadedFile()?.name }}</span>
+                }
+              </div>
+            }
+            @if (!cuts().length) {
+              <p class="cuts-empty">{{ "cuts.none" | transloco }}</p>
+            }
+          </div>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+</div>
